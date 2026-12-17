@@ -3152,19 +3152,32 @@ details summary {
 	gap: 6px 18px;
 }
 
+/* The first group sits by the title; the last group goes to the far right. */
+.page-header:has(> .page-actions > .header-split-actions) {
+	align-items: center;
+}
+
+.page-header > .page-actions:has(> .header-split-actions) {
+	flex: 1;
+	min-width: 0;
+}
+
+.header-split-actions {
+	display: flex;
+	width: 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.header-split-actions > :last-child {
+	margin-left: auto;
+}
+
 .surface-enable-panel {
 	display: grid;
 	gap: 18px;
 	max-width: 720px;
-}
-
-.banner-warning-list {
-	margin: 6px 0 0;
-	padding-left: 18px;
-}
-
-.banner-warning-list li + li {
-	margin-top: 4px;
 }
 
 .muted-copy {
@@ -4548,12 +4561,81 @@ details summary {
 	flex: 0 0 180px;
 }
 
-.logs-stream-toggle.ant-checkbox-wrapper {
+/* Stream sits after the range picker, shaped like its Custom button. */
+.logs-stream-toggle {
+	display: inline-flex;
 	align-items: center;
-	line-height: normal;
-	min-height: 40px;
-	color: var(--muted);
-	font-weight: 700;
+	gap: 6px;
+	height: 36px;
+	box-sizing: border-box;
+	padding: 0 14px 0 12px;
+	border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.logs-stream-toggle:hover {
+	background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.logs-stream-toggle:active {
+	background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.logs-stream-toggle:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--text) 40%, transparent);
+	outline-offset: 2px;
+}
+
+/* The switch alone shows the state; the pill around it never changes. */
+.logs-stream-switch {
+	position: relative;
+	width: 28px;
+	height: 16px;
+	margin-left: 4px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--text) 28%, transparent);
+	transition: background-color 120ms ease;
+}
+
+.logs-stream-switch::after {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+	content: '';
+	transition: transform 120ms ease;
+}
+
+.logs-stream-toggle:hover .logs-stream-switch {
+	background: color-mix(in srgb, var(--text) 36%, transparent);
+}
+
+.logs-stream-toggle[aria-checked='true'] .logs-stream-switch {
+	background: var(--primary);
+}
+
+.logs-stream-toggle[aria-checked='true']:hover .logs-stream-switch {
+	background: color-mix(in srgb, var(--text) 12%, var(--primary));
+}
+
+.logs-stream-toggle[aria-checked='true'] .logs-stream-switch::after {
+	transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.logs-stream-switch,
+	.logs-stream-switch::after {
+		transition: none;
+	}
 }
 
 /* Logs / analytics / costs (antd) */
@@ -7124,13 +7206,8 @@ textarea {
 		flex-basis: auto;
 	}
 
-	.logs-filter-bar .field,
-	.logs-stream-toggle {
+	.logs-filter-bar .field {
 		margin-bottom: 0;
-	}
-
-	.logs-stream-toggle {
-		justify-content: flex-start;
 	}
 
 	.expanded-log {
@@ -7661,19 +7738,6 @@ textarea {
 .freeform-combobox .ant-input-suffix .ant-btn {
 	width: 26px;
 	padding: 0;
-}
-
-.logs-stream-toggle.ant-checkbox-wrapper {
-	align-items: center;
-	min-height: 58px;
-}
-
-.logs-stream-toggle .ant-checkbox {
-	margin-inline-start: 6px;
-}
-
-.logs-stream-toggle .ant-checkbox-label {
-	padding-inline: 13px 0;
 }
 
 .option-checkbox.ant-checkbox-wrapper {

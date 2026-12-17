@@ -12,6 +12,7 @@ import {
 	List,
 	Loader2,
 	MessageSquare,
+	Radio,
 	RefreshCw,
 	Settings,
 	Shield,
@@ -136,7 +137,7 @@ export function LogsPage() {
 		emptyAnalyticsFilterOptions
 	);
 	const [status, setStatus] = useState('');
-	const [stream, setStream] = useState(false);
+	const [stream, setStream] = useState(() => queryParam('stream') === '1');
 	const [response, setResponse] = useState<SearchLogsResponse>({ logs: [] });
 	const [expanded, setExpanded] = useState<LogEntry | null>(null);
 	const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -239,9 +240,24 @@ export function LogsPage() {
 		return () => controller.abort();
 	}, [stream, filters]);
 
+	// Streaming is kept in the URL, so a reload or shared link keeps it on.
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		if (stream === (params.get('stream') === '1')) return;
+		if (stream) params.set('stream', '1');
+		else params.delete('stream');
+		const search = params.toString();
+		window.history.replaceState(
+			window.history.state,
+			'',
+			`${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`
+		);
+	}, [stream]);
+
 	useEffect(() => {
 		function syncLinkedLogId() {
 			setLinkedLogId(queryParam('log'));
+			setStream(queryParam('stream') === '1');
 		}
 		window.addEventListener('popstate', syncLinkedLogId);
 		return () => window.removeEventListener('popstate', syncLinkedLogId);
@@ -309,19 +325,37 @@ export function LogsPage() {
 		<div className="page-stack">
 			<PageHeader
 				title="Logs"
-				description="Inspect recent LLM calls and request/response payloads."
 				actions={
-					<div className="button-row">
-						<Button icon={<Settings size={16} />} onClick={() => setSettings('logs')}>
-							Settings
-						</Button>
-						<Button
-							icon={<RefreshCw size={16} className={loading ? 'spin' : undefined} />}
-							disabled={loading}
-							onClick={load}
+					<div className="header-split-actions">
+						<Tooltip
+							content={
+								stream ? 'Stop showing new logs as they arrive' : 'Show new logs as they arrive'
+							}
 						>
-							Refresh
-						</Button>
+							<button
+								type="button"
+								className="logs-stream-toggle"
+								role="switch"
+								aria-checked={stream}
+								onClick={() => setStream(value => !value)}
+							>
+								<Radio size={16} aria-hidden="true" />
+								Stream
+								<span className="logs-stream-switch" aria-hidden="true" />
+							</button>
+						</Tooltip>
+						<div className="button-row">
+							<Button icon={<Settings size={16} />} onClick={() => setSettings('logs')}>
+								Settings
+							</Button>
+							<Button
+								icon={<RefreshCw size={16} className={loading ? 'spin' : undefined} />}
+								disabled={loading}
+								onClick={load}
+							>
+								Refresh
+							</Button>
+						</div>
 					</div>
 				}
 			/>
@@ -382,13 +416,6 @@ export function LogsPage() {
 						allLabel="Any status"
 						onChange={values => setStatus(values.at(-1) ?? '')}
 					/>
-					<Checkbox
-						className="logs-stream-toggle"
-						checked={stream}
-						onChange={event => setStream(event.target.checked)}
-					>
-						Stream
-					</Checkbox>
 					{hasAnalyticsFilters(logFilters) || status ? (
 						<Button
 							onClick={() => {
