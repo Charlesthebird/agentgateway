@@ -14,42 +14,326 @@ import {
 	xdsWildcardModel
 } from '../fixtures';
 
+// Ordered like the sidebar.
 const pages = [
 	['/', 'Gateway Overview'],
+	['/llm/client-setup', 'Client Setup'],
 	['/llm/models', 'LLM Models'],
+	['/llm/playground', 'LLM Playground'],
 	['/llm/policies', 'LLM Policies'],
 	['/llm/guardrails', 'LLM Guardrails'],
-	['/llm/logs', 'Logs'],
 	['/llm/analytics', 'Analytics'],
-	['/access/api-keys', 'API Keys'],
-	['/llm/playground', 'LLM Playground'],
-	['/llm/client-setup', 'Client Setup'],
+	['/llm/logs', 'Logs'],
 	['/mcp/servers', 'MCP Servers'],
-	['/mcp/policies', 'MCP Policies'],
 	['/mcp/playground', 'MCP Playground'],
+	['/mcp/policies', 'MCP Policies'],
+	['/access/api-keys', 'API Keys'],
+	['/access/authentication', 'Authentication'],
 	['/traffic/gateways', 'Traffic Gateways'],
 	['/traffic/listeners', 'Traffic Listeners'],
 	['/traffic/routes', 'Traffic Routes'],
 	['/cel', 'CEL Playground'],
-	['/access/authentication', 'Authentication'],
-	['/settings', 'UI']
+	['/raw-config', 'Raw Configuration'],
+	['/settings/ui', 'UI']
 ] as const;
 
 test('core pages render with mocked gateway data', async ({ page }) => {
 	await mockGateway(page);
 	await page.goto('/');
+	await page.getByRole('button', { name: 'Expand all sections' }).click();
 
+	const nav = page.getByRole('navigation', { name: 'Primary' });
 	for (const [path, heading] of pages) {
-		if (path !== '/') {
-			await page.locator(`.nav-list a[href="${path}"]`).click();
-		}
+		if (path !== '/') await nav.locator(`a[href="${path}"]`).click();
 		await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
 		await expect(page.locator('body')).not.toContainText('Configuration API unavailable');
 	}
 });
 
+test('sidebar sections expand to list their pages', async ({ page }) => {
+	await mockGateway(page);
+	await page.goto('/llm/policies');
+
+	const nav = page.getByRole('navigation', { name: 'Primary' });
+	const llm = nav.getByRole('menuitem', { name: 'LLM', exact: true });
+	const mcp = nav.getByRole('menuitem', { name: 'MCP', exact: true });
+	// LLM and MCP both have Playground and Policies rows, so links are scoped to their section.
+	const mcpLinks = nav.locator('li.ant-menu-submenu', {
+		has: page.getByRole('menuitem', { name: 'MCP', exact: true })
+	});
+	await expect(llm).toHaveAttribute('aria-expanded', 'true');
+	await expect(mcp).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/LLM.*Policies/);
+
+	await nav.getByRole('link', { name: 'Guardrails' }).click();
+	await expect(page).toHaveURL(/\/llm\/guardrails$/);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/LLM.*Guardrails/);
+
+	await mcp.click();
+	await expect(mcp).toHaveAttribute('aria-expanded', 'true');
+	await mcpLinks.getByRole('link', { name: 'Playground', exact: true }).click();
+	await expect(page).toHaveURL(/\/mcp\/playground$/);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/MCP.*Playground/);
+
+	await llm.click();
+	await expect(llm).toHaveAttribute('aria-expanded', 'false');
+	await expect(nav.getByRole('link', { name: 'Guardrails' })).toBeHidden();
+
+	// Access spans LLM, MCP and the UI, so it is its own section.
+	const access = nav.getByRole('menuitem', { name: 'Access', exact: true });
+	await access.click();
+	await nav.getByRole('link', { name: 'Authentication' }).click();
+	await expect(page).toHaveURL(/\/access\/authentication$/);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+		/Access.*Authentication/
+	);
+
+	await nav.getByRole('link', { name: 'Dashboard' }).click();
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText('Dashboard');
+});
+
+test('sidebar footer holds settings, about, theme and collapse', async ({ page }) => {
+	await mockGateway(page);
+	await page.goto('/');
+	const nav = page.getByRole('navigation', { name: 'Primary' });
+	await expect(nav.getByRole('link', { name: 'Documentation' })).toHaveAttribute('href', /docs/);
+	await expect(page.getByRole('button', { name: 'Toggle theme' })).toHaveCount(0);
+
+	await nav.getByRole('link', { name: 'Settings' }).click();
+	await expect(page).toHaveURL(/\/settings\/ui$/);
+	await expect(page.getByRole('navigation', { name: 'Settings', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Settings.*UI/);
+	const tabs = page.getByRole('navigation', { name: 'Settings pages' });
+	await expect(tabs.getByRole('link')).toHaveText(['UI', 'Observability', 'About']);
+	await tabs.getByRole('link', { name: 'Observability' }).click();
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+		/Settings.*Observability/
+	);
+	await tabs.getByRole('link', { name: 'About' }).click();
+	await expect(page).toHaveURL(/\/settings\/about$/);
+	await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeVisible();
+	await expect(tabs.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+	await expect(tabs.getByRole('link', { name: 'UI', exact: true })).not.toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Settings.*About/);
+	await expect(page.getByText('Product', { exact: true })).toHaveCount(0);
+	const links = page.getByRole('navigation', { name: 'Project links' });
+	await expect(links.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+		'href',
+		'https://github.com/agentgateway/agentgateway'
+	);
+	await expect(links.getByRole('link', { name: 'Documentation' })).toHaveAttribute('href', /docs/);
+	await expect(links.getByRole('link', { name: 'Feedback' })).toHaveAttribute(
+		'href',
+		/issues\/new/
+	);
+	await expect(page.getByText('Version', { exact: true })).toBeVisible();
+
+	// CEL Playground ends Routing, a main section that expands, with no tabs on its pages.
+	const routing = nav.getByRole('menuitem', { name: 'Routing', exact: true });
+	await routing.click();
+	await expect(routing).toHaveAttribute('aria-expanded', 'true');
+	const routingLinks = nav.locator('li.ant-menu-submenu', {
+		has: page.getByRole('menuitem', { name: 'Routing', exact: true })
+	});
+	await expect(routingLinks.getByRole('link').last()).toHaveText('CEL Playground');
+	await routingLinks.getByRole('link', { name: 'CEL Playground' }).click();
+	await expect(page).toHaveURL(/\/cel$/);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+		/Routing.*CEL Playground/
+	);
+	await expect(page.locator('.section-tabs')).toHaveCount(0);
+
+	const html = page.locator('html');
+	await expect(html).toHaveAttribute('data-theme', 'light');
+	await nav.getByRole('menuitem', { name: 'Dark Theme' }).click();
+	await expect(html).toHaveAttribute('data-theme', 'dark');
+	await nav.getByRole('menuitem', { name: 'Light Theme' }).click();
+	await expect(html).toHaveAttribute('data-theme', 'light');
+
+	const collapse = page.getByRole('button', { name: 'Collapse sidebar' });
+	await collapse.hover();
+	await expect(page.getByRole('tooltip', { name: 'Collapse sidebar' })).toBeVisible();
+	await collapse.click();
+	// The tooltip closes on click instead of lingering over the page.
+	await expect(page.getByRole('tooltip', { name: /sidebar/ })).toHaveCount(0);
+	await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
+	await expect(page.locator('.sidebar')).toHaveCSS('width', '72px');
+	await nav.getByRole('link', { name: 'Dashboard' }).hover();
+	await expect(page.getByRole('tooltip', { name: 'Dashboard' })).toBeVisible();
+	// Rail sections open their pages in a flyout menu.
+	await nav.getByRole('menuitem', { name: 'LLM', exact: true }).hover();
+	const flyoutLink = page.getByRole('link', { name: 'Guardrails' });
+	await expect(flyoutLink).toBeVisible();
+	await flyoutLink.click();
+	await expect(page).toHaveURL(/\/llm\/guardrails$/);
+
+	await page.reload();
+	await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
+	const expand = page.getByRole('button', { name: 'Expand sidebar' });
+	await expect(expand).toHaveAttribute('aria-expanded', 'false');
+	await expand.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.app-shell')).not.toHaveClass(/sidebar-collapsed/);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
+});
+
+test('search palette opens from the keyboard and the sidebar', async ({ page }) => {
+	await mockGateway(page);
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	// Cmd+K on macOS, Ctrl+K elsewhere, as the browser reports its platform.
+	const mac = await page.evaluate(() => /mac|iphone|ipad/i.test(navigator.userAgent));
+	const shortcut = mac ? 'Meta+k' : 'Control+k';
+	await expect(page.getByRole('button', { name: 'Search' })).toContainText(mac ? '⌘K' : 'Ctrl K');
+
+	await page.keyboard.press(shortcut);
+	const dialog = page.getByRole('dialog', { name: 'Search' });
+	const input = dialog.getByRole('combobox', { name: 'Search pages and actions' });
+	await expect(input).toBeFocused();
+	await input.fill('keys');
+	const options = dialog.getByRole('option');
+	await expect(options.first()).toContainText('API Keys');
+	await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+	await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/access\/api-keys$/);
+	await expect(dialog).toHaveCount(0);
+
+	const searchButton = page.getByRole('button', { name: 'Search' });
+	await searchButton.click();
+	await expect(input).toBeFocused();
+	await input.fill('logs');
+	await expect(options.first()).toContainText('Logs');
+	await input.fill('se');
+	await expect(options.filter({ hasText: /^Servers/ })).toHaveCount(1);
+	await expect(options.filter({ hasText: /^Logs/ })).toHaveCount(0);
+	await expect(options.filter({ hasText: 'Analytics' })).toHaveCount(0);
+	await input.fill('mo');
+	await expect(options.filter({ hasText: 'theme' })).toHaveCount(0);
+	await input.fill('dark');
+	await expect(options.first()).toContainText('Switch to dark theme');
+	await input.fill('no such page at all');
+	await expect(dialog.getByText('No pages or actions match.')).toBeVisible();
+	await expect(
+		dialog.getByText('Try a page name such as LLM Models, Logs or Policies.')
+	).toBeVisible();
+	// An empty query lists every page and action under its sidebar heading.
+	await input.fill('');
+	await expect(dialog.getByRole('group', { name: 'LLM', exact: true })).toBeVisible();
+	await expect(dialog.getByRole('group', { name: 'Actions' })).toBeVisible();
+	const settingsGroup = dialog.getByRole('group', { name: 'Settings' });
+	await expect(settingsGroup.getByRole('option')).toHaveText(['UI', 'Observability', 'About']);
+	await expect(
+		dialog.getByRole('group', { name: 'Routing' }).getByRole('option').last()
+	).toHaveText('CEL Playground');
+	await expect(dialog.getByRole('group', { name: 'Configuration' })).toBeVisible();
+	await expect(dialog.getByRole('group', { name: 'Access' }).getByRole('option')).toHaveText([
+		'API Keys',
+		'Authentication'
+	]);
+	expect(await options.count()).toBeGreaterThan(12);
+	// Grouped, each heading carries its section's icon once.
+	await expect(dialog.locator('.command-palette-group svg')).toHaveCount(
+		await dialog.getByRole('group').count()
+	);
+	await expect(dialog.locator('.command-palette-icon')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(searchButton).toBeFocused();
+
+	await page.keyboard.press(shortcut);
+	await input.fill('analytics');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/llm\/analytics$/);
+
+	await page.keyboard.press(shortcut);
+	await input.fill('collapse');
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
+	await expect(page.getByRole('button', { name: 'Search' })).toBeVisible();
+
+	// Below the breakpoint there is no sidebar, so there is nothing to collapse.
+	await page.setViewportSize({ width: 900, height: 800 });
+	await page.locator('.mobile-nav-trigger').click();
+	await page.getByRole('menuitem', { name: 'Search' }).click();
+	await input.fill('sidebar');
+	await expect(dialog.getByText('No pages or actions match.')).toBeVisible();
+});
+
+test('search palette keeps its scroll and the page behind it still', async ({ page }) => {
+	await mockGateway(page);
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Search' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Search' });
+	const list = dialog.getByRole('listbox');
+	const options = dialog.getByRole('option');
+	await expect(list).toHaveClass(/command-palette-more/);
+
+	// Arrowing down keeps the active row clear of the bottom fade.
+	for (let step = 0; step < 10; step++) await page.keyboard.press('ArrowDown');
+	const active = dialog.locator('[role="option"][aria-selected="true"]');
+	const [row, box] = await Promise.all([active.boundingBox(), list.boundingBox()]);
+	expect(row && box && row.y + row.height <= box.y + box.height - 30).toBe(true);
+
+	// Scrolling to the end stays there once the fade goes.
+	await list.evaluate(element => element.scrollTo(0, element.scrollHeight));
+	await expect(list).not.toHaveClass(/command-palette-more/);
+	await expect(options.last()).toBeInViewport();
+	expect(
+		await list.evaluate(
+			element => element.scrollTop + element.clientHeight >= element.scrollHeight - 1
+		)
+	).toBe(true);
+
+	// Wheeling beside the dialog leaves the page where it was.
+	expect(
+		await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)
+	).toBe(true);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.mouse.move(40, 300);
+	await page.mouse.wheel(0, 600);
+	// A wheel scroll starts within two frames, so any scroll shows by then.
+	await page.evaluate(
+		() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+	);
+	await expect(dialog).toBeVisible();
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('the narrow menu lines up grouped and ungrouped items', async ({ page }) => {
+	await mockGateway(page);
+	await page.setViewportSize({ width: 900, height: 800 });
+	await page.goto('/');
+	await page.locator('.mobile-nav-trigger').click();
+	const lefts = await page
+		.locator(
+			'.mobile-nav-menu .ant-dropdown-menu-item, .mobile-nav-menu .ant-dropdown-menu-submenu-title'
+		)
+		.evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().left)));
+	expect(lefts.length).toBeGreaterThan(5);
+	expect(new Set(lefts).size).toBe(1);
+});
+
+test('a collapsed sidebar leaves no gutter on narrow screens', async ({ page }) => {
+	await mockGateway(page);
+	await page.addInitScript(() => localStorage.setItem('sidebar-collapsed', 'true'));
+	await page.setViewportSize({ width: 900, height: 800 });
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
+	await expect(page.locator('.sidebar')).toBeHidden();
+	await expect(page.locator('.main-area')).toHaveCSS('margin-left', '0px');
+});
+
 test('log table fits narrow windows without scrolling sideways', async ({ page }) => {
-	await page.setViewportSize({ width: 1100, height: 800 });
 	await mockGateway(page);
 	await page.goto('/llm/logs');
 
@@ -194,7 +478,6 @@ test('onboards all surfaces from a completely empty config', async ({ page }) =>
 		public: { port: 8080 }
 	});
 	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
-	await expect(page.locator('.nav-list').getByRole('link', { name: 'Gateways' })).toBeVisible();
 
 	await page.getByRole('button', { name: /LLM/ }).click();
 	await expect.poll(() => gateway.postedConfigs.length).toBe(2);
@@ -211,6 +494,13 @@ test('onboards all surfaces from a completely empty config', async ({ page }) =>
 	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Gateway Overview' })).toBeVisible();
+	// Traffic is on, so Routing lists its pages instead of onboarding.
+	const nav = page.getByRole('navigation', { name: 'Primary' });
+	await nav.getByRole('menuitem', { name: 'Routing' }).click();
+	await expect(nav.getByRole('link', { name: 'Gateways' })).toHaveAttribute(
+		'href',
+		'/traffic/gateways'
+	);
 });
 
 test('enforces default gateway constraints', async ({ page }) => {
@@ -363,7 +653,13 @@ test('onboards LLM and MCP onto the UI gateway when present', async ({ page }) =
 	expect(gateway.postedConfigs[1].mcp).not.toHaveProperty('port');
 
 	await expect(page.getByRole('button', { name: /^Traffic enabled/ })).toBeVisible();
-	await expect(page.locator('.nav-list').getByRole('link', { name: 'Gateways' })).toBeVisible();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	const nav = page.getByRole('navigation', { name: 'Primary' });
+	await nav.getByRole('menuitem', { name: 'Routing' }).click();
+	await expect(nav.getByRole('link', { name: 'Gateways' })).toHaveAttribute(
+		'href',
+		'/traffic/gateways'
+	);
 });
 
 for (const delayed of ['first', 'second']) {
@@ -615,6 +911,17 @@ test('raw configuration editor shows schema diagnostics', async ({ page }) => {
 	});
 	await expect(page.locator('.suggest-widget')).toBeVisible();
 	await expect(page.locator('.suggest-widget')).toContainText('llm');
+
+	// Cmd+K belongs to the editor's own chords there, so search stays shut.
+	await page.keyboard.press('Escape');
+	const mac = await page.evaluate(() => /mac|iphone|ipad/i.test(navigator.userAgent));
+	await page.locator('.monaco-editor textarea').first().focus();
+	await page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
+	await page.keyboard.press(mac ? 'Meta+c' : 'Control+c');
+	await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0);
+	await page.getByRole('heading', { name: 'Raw Configuration' }).click();
+	await page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
+	await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
 });
 
 test('creates a weighted virtual model with a concrete wildcard target', async ({ page }) => {
@@ -760,8 +1067,13 @@ test('XDS mode lists models from the config dump as read-only', async ({ page })
 	await page.goto('/llm/models');
 
 	const nav = page.getByRole('navigation', { name: 'Primary' });
-	await expect(nav.getByRole('link', { name: 'Models' })).toBeVisible();
-	await expect(nav.getByRole('link', { name: 'Providers' })).toHaveCount(0);
+	// Models is the only LLM page in dump mode, so the section is a plain link.
+	await expect(nav.getByRole('link', { name: 'LLM', exact: true })).toHaveAttribute(
+		'href',
+		'/llm/models'
+	);
+	await expect(page.locator('a[href="/llm/providers"]')).toHaveCount(0);
+	await expect(page.locator('.section-tabs')).toHaveCount(0);
 	await expect(
 		page.getByText('Read-only model inventory from the active gateway dump.')
 	).toBeVisible();
@@ -1774,11 +2086,10 @@ test('shows a banner when the last configuration reload failed', async ({ page }
 	);
 	await page.goto('/');
 
-	const banner = page
-		.locator('.status-banner.warn')
-		.filter({ hasText: 'Configuration reload failed' });
+	const banner = page.locator('.status-banner').filter({ hasText: 'Config reload failed' });
 	await expect(banner).toBeVisible();
-	await expect(banner).toContainText('still running the previous configuration');
+	await expect(banner).toContainText('still runs the last good config');
+	await expect(banner.locator('code')).toHaveText("invalid CEL expression '('");
 });
 
 test('LLM playground waits for the listener after applying CORS', async ({ page }) => {

@@ -158,7 +158,7 @@ function themeConfig(mode: ThemeMode): ThemeConfig {
 				itemSelectedColor: c.primaryText,
 				groupTitleColor: c.muted,
 				activeBarBorderWidth: 0,
-				itemHeight: 28,
+				itemHeight: 32,
 				// Vertical margins collapse, so 2 gives the old 2px gap between items.
 				itemMarginBlock: 2,
 				itemMarginInline: 0,

@@ -1,37 +1,20 @@
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { Menu } from 'antd';
+import { Navigate, Outlet } from '@tanstack/react-router';
 
 export const settingsTabs = [
 	{ to: '/settings/ui', label: 'UI' },
 	{ to: '/settings/observability', label: 'Observability' }
 ] as const;
 
+// The pages are tabs of the sidebar's Settings section, so the layout adds no menu of its own.
 export function SettingsLayout() {
-	const pathname = useRouterState({ select: state => state.location.pathname });
-	const active = settingsTabs.find(tab => pathname.endsWith(tab.to));
 	return (
-		<div className="settings-layout">
-			<nav className="settings-nav nav-list" aria-label="Settings">
-				<Menu
-					mode="inline"
-					inlineIndent={9}
-					selectedKeys={active ? [active.to] : []}
-					items={[
-						{
-							type: 'group',
-							key: 'settings',
-							label: 'Settings',
-							children: settingsTabs.map(tab => ({
-								key: tab.to,
-								label: <Link to={tab.to}>{tab.label}</Link>
-							}))
-						}
-					]}
-				/>
-			</nav>
-			<div className="settings-content">
-				<Outlet />
-			</div>
+		<div className="settings-content">
+			<Outlet />
 		</div>
 	);
+}
+
+/** `/settings` opens the first settings page the user can see. */
+export function SettingsIndex() {
+	return <Navigate to={settingsTabs[0].to} replace />;
 }

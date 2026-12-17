@@ -28,9 +28,10 @@ import { McpServersPage } from '@/pages/McpServers';
 import { ModelsPage } from '@/pages/Models';
 import { PlaygroundPage } from '@/pages/Playground';
 import { McpPoliciesPage, PoliciesPage } from '@/pages/Policies';
+import { AboutPage } from '@/pages/settings/About';
 import { AuthenticationSettingsPage } from '@/pages/settings/AuthenticationSettings';
 import { ObservabilitySettingsPage } from '@/pages/settings/ObservabilitySettings';
-import { SettingsLayout, settingsTabs } from '@/pages/settings/Settings';
+import { SettingsIndex, SettingsLayout } from '@/pages/settings/Settings';
 import { UiSettingsPage } from '@/pages/settings/UiSettings';
 import { TrafficGatewaysPage } from '@/pages/TrafficGateways';
 import { TrafficListenersPage } from '@/pages/TrafficListeners';
@@ -239,9 +240,7 @@ const settingsRoute = createRoute({
 const settingsIndexRoute = createRoute({
 	getParentRoute: () => settingsRoute,
 	path: '/',
-	beforeLoad: () => {
-		throw redirect({ to: settingsTabs[0].to, replace: true });
-	}
+	component: SettingsIndex
 });
 
 const authenticationSettingsRoute = createRoute({
@@ -260,6 +259,13 @@ const observabilitySettingsRoute = createRoute({
 	getParentRoute: () => settingsRoute,
 	path: '/observability',
 	component: ObservabilitySettingsPage
+});
+
+// Outside the settings layout, which frames the configurable settings pages.
+const aboutRoute = createRoute({
+	getParentRoute: () => appRoute,
+	path: '/settings/about',
+	component: AboutPage
 });
 
 function RawConfigRoute() {
@@ -307,6 +313,7 @@ const router = createRouter({
 			celRoute,
 			authenticationSettingsRoute,
 			settingsRoute.addChildren([settingsIndexRoute, uiSettingsRoute, observabilitySettingsRoute]),
+			aboutRoute,
 			rawConfigRoute
 		])
 	])

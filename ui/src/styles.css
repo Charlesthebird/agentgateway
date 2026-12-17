@@ -198,14 +198,19 @@ a {
 .app-shell .sidebar {
 	position: fixed;
 	inset: 0 auto 0 0;
-	display: flex;
-	flex-direction: column;
-	width: 220px;
 	height: 100dvh;
+	overflow: hidden;
+	overscroll-behavior: contain;
 	background: var(--surface);
 	border-right: 1px solid var(--line);
 	padding: 14px;
 	z-index: 2;
+}
+
+.sidebar .ant-layout-sider-children {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 }
 
 .brand {
@@ -218,7 +223,7 @@ a {
 }
 
 .brand small {
-	width: 150px;
+	width: 180px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -231,7 +236,7 @@ a {
 
 .brand-logo {
 	display: block;
-	width: 150px;
+	width: 180px;
 	height: auto;
 }
 
@@ -269,33 +274,583 @@ a {
 	font-weight: 500;
 }
 
-.sidebar-links {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	border-top: 1px solid var(--line);
-	padding: 12px 0 0;
+.app-shell .main-area {
+	min-width: 0;
+	margin-left: 257px;
+	transition: margin-left 160ms ease;
 }
 
-.sidebar-links .ant-btn {
+.app-shell .sidebar {
+	user-select: none;
+}
+
+.app-shell .sidebar {
+	transition:
+		width 160ms ease,
+		min-width 160ms ease,
+		max-width 160ms ease,
+		flex-basis 160ms ease;
+}
+
+.app-shell.sidebar-collapsed .main-area {
+	margin-left: 72px;
+}
+
+.app-shell .sidebar.ant-layout-sider-collapsed {
+	padding: 14px 8px;
+}
+
+.brand-mark {
+	display: none;
+	width: 30px;
+	height: 30px;
+}
+
+.sidebar-collapsed .brand {
+	align-items: center;
+	padding: 0 0 12px;
+}
+
+.sidebar-collapsed .brand .brand-logo,
+.sidebar-collapsed .brand small {
+	display: none;
+}
+
+.sidebar-collapsed .brand .brand-mark {
+	display: block;
+}
+
+.sidebar-search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 34px;
+	margin: 0 0 6px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	padding: 0 8px 0 10px;
+	color: var(--muted);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+	transition:
+		border-color 120ms ease,
+		color 120ms ease;
+}
+
+.sidebar-search:hover {
+	border-color: var(--line-strong);
+	color: var(--text);
+}
+
+.sidebar-search:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
+}
+
+.sidebar-search-label {
+	flex: 1;
+	text-align: left;
+}
+
+.sidebar-search-kbd,
+.command-palette-kbd {
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: var(--surface-2);
+	padding: 1px 5px;
+	color: var(--muted);
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 16px;
+}
+
+.sidebar-collapsed .sidebar-search {
+	justify-content: center;
+	padding: 0;
+}
+
+.sidebar-collapsed .sidebar-search-label,
+.sidebar-collapsed .sidebar-search-kbd {
+	display: none;
+}
+
+.sidebar-nav {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+/* Search shares its row with the expand/collapse-all control. */
+/* The build version, quiet at the foot of the sidebar. */
+.sidebar-version {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 6px 0 4px;
+	padding: 0 16px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.sidebar-version-full {
+	font-family: var(--mono);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.sidebar-version-tip {
+	display: grid;
+	gap: 2px;
+}
+
+.sidebar-version-pill {
+	cursor: pointer;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--surface-2);
+	padding: 1px 6px;
+	color: var(--text);
+	font-family: var(--mono);
+	font-size: 11px;
+}
+
+.sidebar-version-pill:hover {
+	background: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+}
+
+.sidebar-version-pill:active {
+	background: color-mix(in srgb, var(--text) 12%, var(--surface-2));
+}
+
+.sidebar-version-pill:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+	outline-offset: 2px;
+}
+
+.sidebar-version code {
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--surface-2);
+	padding: 1px 6px;
+	color: var(--text);
+	font-family: var(--mono);
+	font-size: 11px;
+}
+
+.sidebar-search-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+/* In the rail, Search sits inside its tooltip wrapper, which must fill the row. */
+.sidebar-search-row > .tooltip-wrap {
+	flex: 1;
+	min-width: 0;
+}
+
+.sidebar-search-row .sidebar-search.sidebar-search {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.sidebar-search-row .ant-btn.ant-btn {
+	flex: none;
+	min-width: 32px;
 	width: 32px;
 	height: 32px;
+	border-radius: 8px;
+	color: var(--muted);
+	transition: none;
+}
+
+.sidebar-search-row .ant-btn.ant-btn:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+.sidebar-search-row .ant-btn.ant-btn:active {
+	background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+/* Section headers expand and never navigate: chevron, no selected fill, same height and weight as pages. */
+.nav-list .ant-menu-submenu-title.ant-menu-submenu-title {
+	font-weight: 400;
+}
+
+.nav-list .nav-section-chevron {
+	position: absolute;
+	inset-inline-end: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--muted);
+	transition: transform 50ms ease;
+}
+
+.nav-list .ant-menu-submenu-inline:not(.ant-menu-submenu-open) .nav-section-chevron {
+	transform: translateY(-50%) rotate(-90deg);
+}
+
+/* antd sizes the expand icon to 10px; match the 16px expand-all icon. */
+.nav-list .ant-menu-submenu-title .nav-section-chevron {
+	width: 16px;
+	height: 16px;
+}
+
+/* antd marks its own collapse motion !important; sections open and close in 50ms. */
+.nav-list .ant-menu .ant-motion-collapse {
+	transition:
+		height 50ms ease,
+		opacity 50ms ease !important;
+}
+
+/* Pages hang off a guide line under their section's icon, smaller and lighter than headers. */
+.nav-list .ant-menu-sub.ant-menu-inline {
+	position: relative;
+	background: transparent;
+}
+
+.nav-list .ant-menu-sub.ant-menu-inline::before {
+	content: '';
+	display: block;
+	position: absolute;
+	inset: 2px auto 4px 24px;
+	width: 1px;
+	background: var(--line);
+}
+
+.nav-list .ant-menu-sub.ant-menu-inline > .ant-menu-item.ant-menu-item {
+	width: calc(100% - 30px);
+	height: 32px;
+	margin: 1px 0 1px 30px;
+	/* antd writes the inline indent as a style attribute. */
+	padding-inline: 14px 12px !important;
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 32px;
+}
+
+.nav-list .ant-menu-sub.ant-menu-inline > .ant-menu-item.ant-menu-item:hover,
+.nav-list .ant-menu-sub.ant-menu-inline > .ant-menu-item.ant-menu-item-selected {
+	color: var(--text);
+}
+
+/* Selection and hover switch instantly; only sections open and close with motion. */
+.nav-list .ant-menu-item,
+.nav-list .ant-menu-submenu-title,
+.nav-list .ant-menu-title-content,
+.nav-list .ant-menu-item a,
+.nav-list .ant-menu-item-icon {
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nav-list .nav-section-chevron {
+		transition: none;
+	}
+}
+
+.nav-list.nav-footer {
+	flex: none;
+	overflow: visible;
+	border-top: 1px solid var(--line);
+	padding: 6px 0 0;
+}
+
+/* External links say so, since they leave the app. */
+.nav-external {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.nav-external-icon {
+	flex: none;
 	color: var(--muted);
 }
 
-.app-shell .main-area {
+/* Collapse sits at the start of the topbar. */
+.sidebar-toggle {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+}
+
+.sidebar-toggle .ant-btn.ant-btn {
+	position: relative;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	padding: 0;
+	color: var(--text);
+	transition: none;
+}
+
+/* A bigger hit area than the 24px glyph box. */
+.sidebar-toggle .ant-btn::before {
+	content: '';
+	position: absolute;
+	inset: -6px;
+}
+
+.sidebar-toggle .ant-btn.ant-btn:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+.sidebar-toggle .ant-btn.ant-btn:active {
+	background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.sidebar-toggle-divider {
+	width: 1px;
+	height: 16px;
+	background: var(--line-strong);
+	opacity: 0.5;
+}
+
+.sidebar .ant-menu.ant-menu-inline-collapsed {
+	width: 100%;
+}
+
+.sidebar .ant-menu-inline-collapsed > .ant-menu-item,
+.sidebar .ant-menu-inline-collapsed .ant-menu-item-group-list > .ant-menu-item {
+	padding-inline: calc(50% - 8.5px);
+}
+
+.sidebar .ant-menu-inline-collapsed .ant-menu-item-group-title {
+	display: none;
+}
+
+.sidebar .ant-menu-inline-collapsed .ant-menu-item-group {
+	margin: 6px 8px 0;
+	border-top: 1px solid var(--line);
+	padding-top: 6px;
+}
+
+.sidebar .ant-menu-inline-collapsed .ant-menu-item-group-list {
+	margin-inline: -8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app-shell .main-area,
+	.app-shell .sidebar,
+	.sidebar-search {
+		transition: none;
+	}
+}
+
+.command-palette .ant-modal-container {
+	padding: 0;
+	overflow: hidden;
+}
+
+:root[data-theme='dark'] .command-palette .ant-modal-container {
+	border: 1px solid var(--line-strong);
+	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+}
+
+:root[data-theme='dark'] .command-palette-root .ant-modal-mask {
+	background: rgb(0 0 0 / 0.7);
+}
+
+.command-palette-field {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-bottom: 1px solid var(--line);
+	padding: 16px 20px;
+	color: var(--muted);
+}
+
+.command-palette-field input {
+	flex: 1;
 	min-width: 0;
-	margin-left: 220px;
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	font-size: 15px;
+	outline: none;
+}
+
+.command-palette-list {
+	/* Fills the window below the modal's 100px top offset and the search field, less a bottom margin. */
+	max-height: max(240px, calc(100dvh - 200px));
+	margin: 0;
+	overflow-y: auto;
+	padding: 6px;
+	/* Keeps the active row clear of the group heading and the bottom fade. */
+	scroll-padding-block: 30px 36px;
+	list-style: none;
+}
+
+.command-palette-more {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+}
+
+.command-palette-group {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 16px 10px 4px;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.command-palette-list > [role='group']:first-child .command-palette-group {
+	padding-top: 4px;
+}
+
+.command-palette-option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 36px;
+	border-radius: 6px;
+	padding: 0 10px;
+	cursor: pointer;
+}
+
+.command-palette-option[aria-selected='true'] {
+	background: var(--accent-soft);
+}
+
+/* Grouped rows indent past the heading icon, so each group reads as one block. */
+.command-palette-list [role='group'] .command-palette-option {
+	min-height: 32px;
+	padding-left: 29px;
+}
+
+.command-palette-icon {
+	display: inline-flex;
+	width: 16px;
+	color: var(--muted);
+}
+
+.command-palette-text {
+	display: flex;
+	flex: 1;
+	align-items: baseline;
+	gap: 10px;
+	min-width: 0;
+}
+
+.command-palette-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.command-palette-context {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.command-palette-enter {
+	flex: none;
+	color: var(--muted);
+}
+
+.command-palette-empty {
+	padding: 18px 16px 22px;
+	text-align: center;
+}
+
+.command-palette-empty p {
+	margin: 0;
+}
+
+.command-palette-hint {
+	margin-top: 4px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.about-panel {
+	display: grid;
+	gap: 18px;
+}
+
+.about-details {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+}
+
+.about-details div {
+	display: grid;
+	grid-template-columns: 140px minmax(0, 1fr);
+	gap: 12px;
+}
+
+.about-details dt {
+	color: var(--muted);
+}
+
+.about-details dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.about-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.app-shell .topbar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: auto;
+	min-height: 58px;
+	border-bottom: 1px solid var(--line);
+	background: var(--bg);
+	padding: 10px 28px;
+	line-height: normal;
+}
+
+.topbar-left {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	gap: 14px;
+}
+
+.topbar-controls {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 }
 
 .user-menu {
 	position: relative;
-	margin-bottom: 8px;
 }
 
 .user-menu-trigger.ant-btn {
-	max-width: 100%;
 	height: 36px;
 	padding: 3px 8px 3px 4px;
 	font-size: 13px;
@@ -324,8 +879,8 @@ a {
 
 .user-menu-panel {
 	position: absolute;
-	bottom: calc(100% + 8px);
-	left: 0;
+	top: calc(100% + 8px);
+	right: 0;
 	z-index: 30;
 	width: min(280px, calc(100vw - 32px));
 	padding: 6px;
@@ -383,7 +938,7 @@ a {
 
 .mobile-nav-trigger.ant-btn {
 	height: 38px;
-	max-width: 100%;
+	max-width: min(58vw, 280px);
 	font-weight: 600;
 }
 
@@ -395,7 +950,7 @@ a {
 
 .mobile-nav-menu .ant-dropdown-menu {
 	width: min(320px, calc(100vw - 32px));
-	max-height: min(520px, calc(100vh - 82px));
+	max-height: calc(100dvh - 82px);
 	overflow: auto;
 }
 
@@ -405,46 +960,106 @@ a {
 	text-transform: uppercase;
 }
 
+/* Grouped items share the left edge of ungrouped ones. */
+.mobile-nav-menu.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-group-list {
+	margin-inline: 0;
+}
+
+.breadcrumb {
+	min-width: 0;
+	font-size: 13px;
+	line-height: normal;
+	white-space: nowrap;
+}
+
+.breadcrumb ol {
+	align-items: center;
+}
+
+.breadcrumb .ant-breadcrumb-separator {
+	display: flex;
+	align-items: center;
+}
+
+.breadcrumb li:last-child {
+	font-weight: 500;
+}
+
 .content {
 	width: 100%;
 	padding: 28px;
+}
+
+.section-tabs {
+	display: flex;
+	gap: 4px;
+	margin: -8px 0 22px;
+	border-bottom: 1px solid var(--line);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.section-tab {
+	flex: none;
+	margin-bottom: -1px;
+	border-bottom: 2px solid transparent;
+	padding: 8px 10px 9px;
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+	transition:
+		color 120ms ease,
+		border-color 120ms ease;
+}
+
+.section-tab:hover {
+	color: var(--text);
+}
+
+.section-tab:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+	border-radius: 4px;
+}
+
+.section-tab[aria-current='page'] {
+	border-bottom-color: var(--primary);
+	color: var(--text);
 }
 
 .content > .status-banner {
 	margin-bottom: 18px;
 }
 
+.status-banner .ant-alert-description a:not(.ant-btn) {
+	color: var(--primary);
+	font-weight: 600;
+}
+
+.status-banner .ant-alert-description a:not(.ant-btn):hover {
+	text-decoration: underline;
+}
+
+.status-banner .ant-alert-description a:not(.ant-btn):active {
+	color: var(--primary-strong);
+}
+
+.status-banner-code {
+	display: block;
+	margin: 6px 0;
+	padding: 6px 8px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	font-size: 13px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 .page-stack {
 	display: flex;
 	flex-direction: column;
 	gap: 18px;
-}
-
-.settings-layout {
-	display: grid;
-	grid-template-columns: 180px minmax(0, 1fr);
-	gap: 24px;
-	align-items: start;
-}
-
-.settings-nav {
-	position: sticky;
-	top: 0;
-}
-
-.settings-nav .ant-menu-item-group-title {
-	padding-top: 0;
-}
-
-@media (max-width: 680px) {
-	.settings-layout {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-	}
-
-	.settings-nav {
-		position: static;
-	}
 }
 
 .page-header {
@@ -635,6 +1250,11 @@ td.row-actions > * + * {
 	font-weight: 450;
 	line-height: 1.5;
 	overflow-wrap: anywhere;
+}
+
+/* The full version stays on one line. */
+.ant-tooltip:has(.sidebar-version-full) {
+	max-width: none;
 }
 
 .ant-tooltip code {
@@ -6106,48 +6726,24 @@ textarea {
 
 @media (max-width: 980px) {
 	.app-shell .sidebar {
-		position: sticky;
-		top: 0;
-		width: 100%;
-		height: auto;
-		flex-direction: row;
-		align-items: center;
-		padding: 6px 12px;
-		border-right: 0;
-		border-bottom: 1px solid var(--line);
-	}
-
-	.sidebar .brand,
-	.sidebar .nav-list,
-	.sidebar-links .tooltip-wrap:has(a) {
 		display: none;
 	}
 
-	.sidebar-links {
-		border: 0;
-		padding: 0;
-	}
-
-	.user-menu {
-		margin: 0 4px;
-		min-width: 0;
-	}
-
-	.user-menu-panel {
-		bottom: auto;
-		left: auto;
-		top: calc(100% + 8px);
-		right: -32px;
-	}
-
-	.app-shell .main-area {
+	.app-shell .main-area,
+	.app-shell.sidebar-collapsed .main-area {
 		margin-left: 0;
 	}
 
 	.mobile-nav {
 		display: block;
-		margin-right: auto;
-		min-width: 0;
+	}
+
+	.sidebar-toggle {
+		display: none;
+	}
+
+	.app-shell .topbar {
+		padding: 10px 16px;
 	}
 
 	.content {
