@@ -435,6 +435,7 @@ export function PolicyCatalogPage(props: {
 				styles={{
 					root: { marginBottom: 8 },
 					header: {
+						alignItems: 'center',
 						padding: '10px 0 8px',
 						color: 'var(--muted)',
 						fontSize: 13,

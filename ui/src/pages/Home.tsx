@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { type LlmSettingsResource, settingsBySource } from '@/api/configResourcesApi';
 import type { RuntimeEndpoint } from '@/api/runtimeApi';
-import { ButtonLink, PageHeader, StatusBanner } from '@/components/Primitives';
+import { ConfigWarningsBanner } from '@/components/ConfigWarnings';
+import { ButtonLink, InlineAlerts, PageHeader, StatusBanner } from '@/components/Primitives';
 import { configWarnings, llmSettingsFields, mcpSettingsFields } from '@/config';
 import {
 	runtimeConfigError,
@@ -194,16 +195,19 @@ export function HomePage() {
 					Choose what this gateway will serve. Anything skipped can be enabled later.
 				</p>
 
-				{pageDataError ? (
-					<StatusBanner state="bad" title="Configuration API unavailable">
-						{pageDataError.message}
-					</StatusBanner>
-				) : null}
-				{enable.isError || update.isError ? (
-					<StatusBanner state="bad" title="Save failed">
-						{enable.error?.message ?? update.error?.message}
-					</StatusBanner>
-				) : null}
+				{/* The modal renders outside the page, so its banners show here, not in the page's slot. */}
+				<InlineAlerts>
+					{pageDataError ? (
+						<StatusBanner state="bad" title="Configuration API unavailable">
+							{pageDataError.message}
+						</StatusBanner>
+					) : null}
+					{enable.isError || update.isError ? (
+						<StatusBanner state="bad" title="Save failed">
+							{enable.error?.message ?? update.error?.message}
+						</StatusBanner>
+					) : null}
+				</InlineAlerts>
 
 				<div className="startup-chip-grid">
 					<StartupChip
@@ -251,25 +255,9 @@ export function HomePage() {
 				<StatusBanner state="bad" title="Configuration API unavailable">
 					{pageDataError.message}
 				</StatusBanner>
-			) : warnings.length ? (
-				<StatusBanner
-					state="warn"
-					title={`${warnings.length} warning${warnings.length === 1 ? '' : 's'}`}
-				>
-					<ul className="banner-warning-list">
-						{warnings.map(({ message, docsUrl }) => (
-							<li key={message}>
-								{message}{' '}
-								{docsUrl && (
-									<a href={docsUrl} target="_blank" rel="noreferrer">
-										Docs
-									</a>
-								)}
-							</li>
-						))}
-					</ul>
-				</StatusBanner>
-			) : null}
+			) : (
+				<ConfigWarningsBanner warnings={warnings} />
+			)}
 			{openFeatures.length ? (
 				<StatusBanner
 					state="warn"

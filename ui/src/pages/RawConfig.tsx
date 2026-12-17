@@ -1,10 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Table, Tabs } from 'antd';
 import { Download, FileText, RotateCcw, Save, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ConfigResource } from '@/api/configResourcesApi';
 import { ConfigDiffDrawer, ConfigSaveButton } from '@/components/ConfigDiffDrawer';
+import { ConfigWarningsBanner } from '@/components/ConfigWarnings';
 import { CopyButton } from '@/components/CopyButton';
 import { lazyEditor } from '@/components/lazyEditor';
 import {
@@ -15,6 +16,7 @@ import {
 	StatusBanner,
 	Tooltip
 } from '@/components/Primitives';
+import { configWarnings } from '@/config';
 import { validateGatewayConfig } from '@/configValidation';
 import { maskKey } from '@/credentialDisplay';
 import {
@@ -27,8 +29,20 @@ import {
 	useUpdateRawConfig
 } from '@/hooks';
 import { detectLineEnding } from '@/lineEnding';
+import { mcpServerEndpoints } from '@/mcp';
 import { parseYamlText } from '@/policies/policyUtils';
 import type { GatewayConfig } from '@/types';
+
+// Problems in the saved file; text that doesn't parse has none to show.
+function savedConfigWarnings(text: string) {
+	try {
+		const config = parseYamlText(text) as GatewayConfig | null;
+		if (!config || typeof config !== 'object') return [];
+		return configWarnings(config.llm?.models ?? [], mcpServerEndpoints(config.mcp));
+	} catch {
+		return [];
+	}
+}
 
 const LazyRawConfigEditor = lazyEditor(() =>
 	import('@/components/RawConfigEditor').then(module => module.RawConfigEditor)
@@ -68,6 +82,7 @@ function RawConfigEditorPage() {
 	const previousInitialText = useRef(initialText);
 	const dirty = text !== initialText;
 	const showSaved = Boolean(savedText && text === savedText && initialText === savedText);
+	const warnings = useMemo(() => savedConfigWarnings(initialText), [initialText]);
 
 	useEffect(() => {
 		if (previousInitialText.current !== initialText) {
@@ -169,6 +184,7 @@ function RawConfigEditorPage() {
 			{view === 'file' && showSaved ? (
 				<StatusBanner state="ok" title="Configuration saved" />
 			) : null}
+			{view === 'file' && warnings.length ? <ConfigWarningsBanner warnings={warnings} /> : null}
 
 			{view === 'file' ? (
 				<Panel>

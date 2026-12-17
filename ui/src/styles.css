@@ -2775,6 +2775,51 @@ details summary {
 	margin-bottom: 0;
 }
 
+/* Row banner: title and body share a line; the body drops below as one block when it can't fit. */
+.status-banner.row-layout.ant-alert {
+	align-items: flex-start;
+}
+
+.status-banner.row-layout .ant-alert-icon {
+	display: flex;
+	align-items: center;
+	height: 24px;
+	margin-top: 0;
+}
+
+.status-banner.row-layout .ant-alert-section {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 8px 20px;
+	min-width: 0;
+}
+
+.status-banner.row-layout .ant-alert-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 10px;
+	min-height: 24px;
+	margin: 0;
+	align-content: center;
+}
+
+.status-banner.row-layout .ant-alert-description {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 24px;
+	gap: 6px;
+	flex: 1 1 max-content;
+	min-width: 0;
+}
+
+.status-banner.row-layout .ant-alert-actions {
+	align-self: flex-start;
+	margin-inline-start: 12px;
+}
+
 .status-banner.ok.ant-alert {
 	border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
 }
@@ -2789,6 +2834,227 @@ details summary {
 
 .status-banner.bad.ant-alert {
 	border-color: color-mix(in srgb, var(--bad) 35%, var(--line));
+}
+
+/* Several banners on one page: one alert, one row per problem, worst first. */
+.status-banner-group.ant-alert {
+	padding-block: 2px;
+}
+
+.dash-warning-first {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.status-banner.row-layout .ant-alert-section:has(.dash-warning-first) {
+	min-width: 0;
+}
+
+/* Closed, one line per warning, cut off with an ellipsis when it runs out of room. */
+.dash-warning-lines {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.dash-warning-lines > li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.dash-warning-lines .config-warning-number {
+	flex: none;
+}
+
+.dash-warning-lines .dash-warning-first {
+	min-width: 0;
+}
+
+.dash-rotate {
+	transform: rotate(180deg);
+}
+
+.status-banner-items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A row alert's action matches its 24px text line, so they share one centre. */
+.status-banner.row-layout .ant-alert-actions .ant-btn-sm {
+	height: 24px;
+}
+
+/* An alert that opens and closes from anywhere on it. */
+.status-banner.toggles,
+.status-banner-item.toggles {
+	cursor: pointer;
+}
+
+.status-banner.toggles:hover,
+.status-banner-item.toggles:hover {
+	background-image: linear-gradient(
+		color-mix(in srgb, var(--text) 3%, transparent),
+		color-mix(in srgb, var(--text) 3%, transparent)
+	);
+}
+
+.status-banner.toggles:active,
+.status-banner-item.toggles:active {
+	background-image: linear-gradient(
+		color-mix(in srgb, var(--text) 6%, transparent),
+		color-mix(in srgb, var(--text) 6%, transparent)
+	);
+}
+
+/* The chevron is only an icon on the clickable banner, with no hover of its own. */
+.status-banner-chevron {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+
+.status-banner-chevron:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+	outline-offset: 2px;
+}
+
+.status-banner-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 0;
+}
+
+.status-banner-item + .status-banner-item {
+	border-top: 1px solid var(--line);
+}
+
+.status-banner-item-icon {
+	flex: none;
+	margin-top: 1px;
+}
+
+.status-banner-item-main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.status-banner-item-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 10px;
+	font-weight: 700;
+}
+
+.status-banner-item-body {
+	color: var(--text);
+}
+
+.status-banner-item-action {
+	flex: none;
+}
+
+.status-banner-item.ok > svg,
+.status-banner-item.ok .status-banner-item-title {
+	color: var(--ok);
+}
+
+.status-banner-item.warn > svg,
+.status-banner-item.warn .status-banner-item-title {
+	color: var(--warn-text);
+}
+
+.status-banner-item.info > svg,
+.status-banner-item.info .status-banner-item-title {
+	color: var(--info);
+}
+
+.status-banner-item.bad > svg,
+.status-banner-item.bad .status-banner-item-title {
+	color: var(--bad);
+}
+
+.config-warning-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Several warnings: each numbered, with a rule between them. */
+.config-warning-list.numbered {
+	gap: 0;
+}
+
+.config-warning-list.numbered > li {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr);
+	gap: 10px;
+	padding-block: 12px;
+}
+
+.config-warning-list.numbered > li:first-child {
+	padding-top: 0;
+}
+
+.config-warning-list.numbered > li:last-child {
+	padding-bottom: 0;
+}
+
+.config-warning-list.numbered > li + li {
+	border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.config-warning-number {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: color-mix(in srgb, currentColor 12%, transparent);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.config-warning-body {
+	min-width: 0;
+}
+
+.config-warning-columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 10px;
+	margin-top: 8px;
+}
+
+.config-warning-label {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 600;
 }
 
 .status-banner.ok .ant-alert-title {

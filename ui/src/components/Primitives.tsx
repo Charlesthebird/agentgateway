@@ -330,20 +330,23 @@ function useFieldError<T extends HTMLElement>(
 
 export function PageHeader(props: { title: string; description?: string; actions?: ReactNode }) {
 	return (
-		<div className="page-header">
-			<div>
-				<h2>{props.title}</h2>
-				{props.description ? <p>{props.description}</p> : null}
+		<>
+			<div className="page-header">
+				<div>
+					<h2>{props.title}</h2>
+					{props.description ? <p>{props.description}</p> : null}
+				</div>
+				{props.actions ? <div className="page-actions">{props.actions}</div> : null}
 			</div>
-			{props.actions ? <div className="page-actions">{props.actions}</div> : null}
-		</div>
+			<AlertSlot />
+		</>
 	);
 }
 
 export function Panel(props: { children: ReactNode; className?: string; id?: string }) {
 	return (
 		<section id={props.id} className={props.className ? `panel ${props.className}` : 'panel'}>
-			{props.children}
+			<InlineAlerts>{props.children}</InlineAlerts>
 		</section>
 	);
 }
@@ -505,51 +508,49 @@ export function Tooltip(props: {
 	children: ReactNode;
 	side?: 'top' | 'right' | 'bottom' | 'left';
 }) {
-	const [hovered, setHovered] = useState(false);
-	const [focused, setFocused] = useState(false);
-	const wrapRef = useRef<HTMLSpanElement>(null);
-	// Only keyboard focus opens it; a dialog handing focus back after a click should not.
-	useEffect(() => {
-		const wrap = wrapRef.current;
-		if (!wrap) return;
-		const onFocus = (event: FocusEvent) =>
-			setFocused((event.target as HTMLElement).matches(':focus-visible'));
-		const onBlur = () => setFocused(false);
-		// A button focused by mouse becomes focus-visible on its first key press.
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape' && (event.target as HTMLElement).matches(':focus-visible')) {
-				setFocused(true);
-			}
-		};
-		wrap.addEventListener('focusin', onFocus);
-		wrap.addEventListener('focusout', onBlur);
-		wrap.addEventListener('keydown', onKey);
-		return () => {
-			wrap.removeEventListener('focusin', onFocus);
-			wrap.removeEventListener('focusout', onBlur);
-			wrap.removeEventListener('keydown', onKey);
-		};
-	}, []);
+	// A zero focus/blur delay makes the trigger call flushSync from inside focus events that
+	// React fires mid-commit (a drawer focusing itself or restoring focus); a tiny delay defers it.
+	const focusDelays = { focusDelay: 0.01, blurDelay: 0.01 };
+	// Opens on a pointer that moved onto the trigger or on keyboard focus, not when the trigger
+	// appears under a still pointer or code moves focus to it.
+	const [open, setOpen] = useState(false);
+	const pointed = useRef(false);
+	const wrap = useRef<HTMLSpanElement>(null);
 	return (
 		<AntTooltip
 			motion={{ motionName: '' }}
 			title={formatTooltipContent(props.content)}
 			placement={props.side ?? 'top'}
 			arrow={false}
-			trigger={['hover']}
-			open={hovered || focused}
-			onOpenChange={open => {
-				setHovered(open);
-				if (!open) setFocused(false);
-			}}
+			trigger={['hover', 'focus']}
+			open={open && props.content != null && props.content !== '' && props.content !== false}
+			onOpenChange={next =>
+				setOpen(
+					next &&
+						(pointed.current ||
+							Boolean(wrap.current?.matches(':focus-visible')) ||
+							Boolean(wrap.current?.querySelector(':focus-visible')))
+				)
+			}
+			{...focusDelays}
 		>
 			<span
-				ref={wrapRef}
+				ref={wrap}
 				className="tooltip-wrap"
 				tabIndex={props.focusable ? 0 : undefined}
 				aria-description={
 					props.focusable && typeof props.content === 'string' ? props.content : undefined
 				}
+				onPointerMove={() => {
+					if (pointed.current) return;
+					pointed.current = true;
+					setOpen(true);
+				}}
+				onPointerLeave={() => {
+					pointed.current = false;
+				}}
+				// A click acts on the trigger, which may hide or move it, so the hint goes with it.
+				onPointerDown={() => setOpen(false)}
 			>
 				{props.children}
 			</span>
@@ -760,148 +761,153 @@ export function Drawer(props: {
 	const onBack = nested ? props.onBack : undefined;
 	// A back arrow replaces the close button; Escape and outside clicks go back one drawer.
 	return (
-		<>
-			<AntDrawer
-				open
-				placement="right"
-				size={760}
-				push={false}
-				mask={{ closable: true }}
-				styles={nested ? { mask: { background: 'transparent' } } : undefined}
-				keyboard={!confirmClose}
-				closable={false}
-				title={
-					<div className="drawer-title">
-						{onBack ? (
-							<Tooltip content={props.backLabel ?? 'Back'}>
-								<Button
-									aria-label={props.backLabel ?? 'Back'}
-									icon={<ArrowLeft size={17} />}
-									onClick={() => requestExit(onBack)}
-								/>
-							</Tooltip>
-						) : null}
-						<h3>{props.title}</h3>
-					</div>
-				}
-				onClose={onBack ? () => requestExit(onBack) : requestClose}
-				classNames={{
-					section: nested ? 'drawer nested' : 'drawer',
-					header: 'drawer-header',
-					body: 'drawer-body',
-					footer: 'drawer-footer'
-				}}
-				extra={
-					<div className="drawer-header-actions">
-						{props.headerActions}
-						{props.raw ? (
-							<Tooltip content={rawPinned ?? 'Raw'}>
-								<Button
-									type={rawText === null ? 'default' : 'primary'}
-									ghost={rawText !== null}
-									aria-label="Raw"
-									aria-pressed={rawText !== null}
-									disabled={Boolean(rawPinned)}
-									onClick={toggleRaw}
-									icon={<Code size={17} />}
-								/>
-							</Tooltip>
-						) : null}
-						{onBack ? null : (
-							<Tooltip content="Close">
-								<Button aria-label="Close" onClick={requestClose} icon={<X size={17} />} />
-							</Tooltip>
-						)}
-					</div>
-				}
-				footer={
-					props.footer ? (
-						// Invalid raw text has not reached the form, so saving now would save stale values.
-						<fieldset className="drawer-footer-actions" disabled={Boolean(rawError)}>
-							<DrawerCheckContext.Provider value={props.raw ? check : null}>
-								{typeof props.footer === 'function'
-									? props.footer(requestClose, dirty)
-									: props.footer}
-							</DrawerCheckContext.Provider>
-						</fieldset>
-					) : null
-				}
-			>
-				<div
-					className="drawer-content"
-					onChangeCapture={event => {
-						if (ownEvent(event)) setFormChanged(true);
-					}}
-					onClickCapture={trackButtonChange}
-					onKeyDownCapture={trackKeyChange}
-				>
-					{props.raw && rawText !== null ? (
-						<div className="policy-yaml-fallback">
-							<SchemaHelpPanel schema={configSchemaNode(props.raw.schemaPath)} help={schemaHelp} />
-							{rawError ? (
-								<StatusBanner state="bad" title="Invalid configuration">
-									{rawError}
-								</StatusBanner>
+		<AlertArea>
+			<DrawerAlertsContext.Provider value={true}>
+				<AntDrawer
+					open
+					placement="right"
+					size={760}
+					push={false}
+					mask={{ closable: true }}
+					styles={nested ? { mask: { background: 'transparent' } } : undefined}
+					keyboard={!confirmClose}
+					closable={false}
+					title={
+						<div className="drawer-title">
+							{onBack ? (
+								<Tooltip content={props.backLabel ?? 'Back'}>
+									<Button
+										aria-label={props.backLabel ?? 'Back'}
+										icon={<ArrowLeft size={17} />}
+										onClick={() => requestExit(onBack)}
+									/>
+								</Tooltip>
 							) : null}
-							<SchemaYamlEditor
-								className="policy-yaml-editor"
-								invalid={Boolean(rawError)}
-								path="agentgateway-drawer-raw.yaml"
-								schema={configSchemaNode(props.raw.schemaPath) ?? {}}
-								showLineNumbers={false}
-								value={rawText}
-								onChange={editRaw}
-							/>
+							<h3>{props.title}</h3>
 						</div>
-					) : (
-						<PinRawContext.Provider value={props.raw ? pinRaw : null}>
-							<DrawerChangedContext.Provider value={markChanged}>
-								<FieldErrorsContext.Provider value={fieldErrors}>
-									{props.children}
-								</FieldErrorsContext.Provider>
-							</DrawerChangedContext.Provider>
-						</PinRawContext.Provider>
-					)}
-					{rawBlocked && rawText === null ? (
-						<StatusBanner state="warn" title="Raw mode is unavailable">
-							Part of the form is not valid yet. Fix it to edit as raw YAML.
-						</StatusBanner>
-					) : null}
-					{unshownErrors.length ? (
-						<StatusBanner state="bad" title="Invalid configuration">
-							{unshownErrors.map(error => (
-								<div key={error.path}>
-									{error.path ? <code>{error.path}</code> : null}
-									{error.path ? ': ' : null}
-									{error.message}
-								</div>
-							))}
-						</StatusBanner>
-					) : null}
-					{props.error ? (
-						<div className="drawer-save-error">
+					}
+					onClose={onBack ? () => requestExit(onBack) : requestClose}
+					classNames={{
+						section: nested ? 'drawer nested' : 'drawer',
+						header: 'drawer-header',
+						body: 'drawer-body',
+						footer: 'drawer-footer'
+					}}
+					extra={
+						<div className="drawer-header-actions">
+							{props.headerActions}
+							{props.raw ? (
+								<Tooltip content={rawPinned ?? 'Raw'}>
+									<Button
+										type={rawText === null ? 'default' : 'primary'}
+										ghost={rawText !== null}
+										aria-label="Raw"
+										aria-pressed={rawText !== null}
+										disabled={Boolean(rawPinned)}
+										onClick={toggleRaw}
+										icon={<Code size={17} />}
+									/>
+								</Tooltip>
+							) : null}
+							{onBack ? null : (
+								<Tooltip content="Close">
+									<Button aria-label="Close" onClick={requestClose} icon={<X size={17} />} />
+								</Tooltip>
+							)}
+						</div>
+					}
+					footer={
+						props.footer ? (
+							// Invalid raw text has not reached the form, so saving now would save stale values.
+							<fieldset className="drawer-footer-actions" disabled={Boolean(rawError)}>
+								<DrawerCheckContext.Provider value={props.raw ? check : null}>
+									{typeof props.footer === 'function'
+										? props.footer(requestClose, dirty)
+										: props.footer}
+								</DrawerCheckContext.Provider>
+							</fieldset>
+						) : null
+					}
+				>
+					<div
+						className="drawer-content"
+						onChangeCapture={event => {
+							if (ownEvent(event)) setFormChanged(true);
+						}}
+						onClickCapture={trackButtonChange}
+						onKeyDownCapture={trackKeyChange}
+					>
+						{props.raw && rawText !== null ? (
+							<div className="policy-yaml-fallback">
+								<SchemaHelpPanel
+									schema={configSchemaNode(props.raw.schemaPath)}
+									help={schemaHelp}
+								/>
+								{rawError ? (
+									<StatusBanner state="bad" title="Invalid configuration">
+										{rawError}
+									</StatusBanner>
+								) : null}
+								<SchemaYamlEditor
+									className="policy-yaml-editor"
+									invalid={Boolean(rawError)}
+									path="agentgateway-drawer-raw.yaml"
+									schema={configSchemaNode(props.raw.schemaPath) ?? {}}
+									showLineNumbers={false}
+									value={rawText}
+									onChange={editRaw}
+								/>
+							</div>
+						) : (
+							<PinRawContext.Provider value={props.raw ? pinRaw : null}>
+								<DrawerChangedContext.Provider value={markChanged}>
+									<FieldErrorsContext.Provider value={fieldErrors}>
+										{props.children}
+									</FieldErrorsContext.Provider>
+								</DrawerChangedContext.Provider>
+							</PinRawContext.Provider>
+						)}
+						{rawBlocked && rawText === null ? (
+							<StatusBanner state="warn" title="Raw mode is unavailable">
+								Part of the form is not valid yet. Fix it to edit as raw YAML.
+							</StatusBanner>
+						) : null}
+						{unshownErrors.length ? (
+							<StatusBanner state="bad" title="Invalid configuration">
+								{unshownErrors.map(error => (
+									<div key={error.path}>
+										{error.path ? <code>{error.path}</code> : null}
+										{error.path ? ': ' : null}
+										{error.message}
+									</div>
+								))}
+							</StatusBanner>
+						) : null}
+						{props.error ? (
 							<StatusBanner state="bad" title="Save failed">
 								{props.error}
 							</StatusBanner>
-						</div>
-					) : null}
-				</div>
-			</AntDrawer>
-			{confirmClose ? (
-				<ConfirmDialog
-					title="Discard unsaved changes?"
-					destructive
-					confirmLabel="Discard changes"
-					onCancel={() => setConfirmClose(false)}
-					onConfirm={() => {
-						setConfirmClose(false);
-						(pendingExit.current ?? props.onClose)();
-					}}
-				>
-					<p>Your changes have not been saved and will be lost.</p>
-				</ConfirmDialog>
-			) : null}
-		</>
+						) : null}
+						{/* Every banner in the drawer shows here: problems in one alert, notes in another. */}
+						<AlertSlot className="drawer-save-error" />
+					</div>
+				</AntDrawer>
+				{confirmClose ? (
+					<ConfirmDialog
+						title="Discard unsaved changes?"
+						destructive
+						confirmLabel="Discard changes"
+						onCancel={() => setConfirmClose(false)}
+						onConfirm={() => {
+							setConfirmClose(false);
+							(pendingExit.current ?? props.onClose)();
+						}}
+					>
+						<p>Your changes have not been saved and will be lost.</p>
+					</ConfirmDialog>
+				) : null}
+			</DrawerAlertsContext.Provider>
+		</AlertArea>
 	);
 }
 
@@ -957,7 +963,6 @@ export function ConfirmDialog(props: {
 						<Button onClick={props.onCancel}>{props.cancelLabel ?? 'Cancel'}</Button>
 					)}
 					<Button
-						type={props.destructive ? 'default' : 'primary'}
 						danger={props.destructive}
 						disabled={props.confirmDisabled}
 						onClick={props.onConfirm}
@@ -967,7 +972,9 @@ export function ConfirmDialog(props: {
 				</>
 			}
 		>
-			{props.children}
+			<DrawerAlertsContext.Provider value={false}>
+				<InlineAlerts>{props.children}</InlineAlerts>
+			</DrawerAlertsContext.Provider>
 		</Modal>
 	);
 }
@@ -980,16 +987,192 @@ const bannerTypes = {
 	loading: ['info', Loader2]
 } as const;
 
-export function StatusBanner(props: {
+type BannerProps = {
 	state: 'ok' | 'warn' | 'bad' | 'loading' | 'info';
-	title: string;
+	title: ReactNode;
 	children?: ReactNode;
 	action?: ReactNode;
-}) {
+	/** `row` puts the title and body on one line; the body wraps below as a block. */
+	layout?: 'row';
+	/** Makes the whole alert toggle, as with a Show/Hide action. */
+	onToggle?: () => void;
+};
+
+type AlertEntry = BannerProps & { order: number };
+
+// The banners of one page, and the slots that could show them.
+class AlertStore {
+	private entries = new Map<string, AlertEntry>();
+	private slots: Array<{ id: string; fallback: boolean }> = [];
+	private listeners = new Set<() => void>();
+	private next = 0;
+
+	set(id: string, banner: BannerProps) {
+		const order = this.entries.get(id)?.order ?? this.next++;
+		this.entries.set(id, { ...banner, order });
+		this.notify();
+	}
+
+	remove(id: string) {
+		if (this.entries.delete(id)) this.notify();
+	}
+
+	addSlot(id: string, fallback: boolean) {
+		this.slots.push({ id, fallback });
+		this.notify();
+		return () => {
+			this.slots = this.slots.filter(slot => slot.id !== id);
+			this.notify();
+		};
+	}
+
+	/** The slot that shows the alert: the first page slot, else the fallback. */
+	shownSlot() {
+		return (this.slots.find(slot => !slot.fallback) ?? this.slots[0])?.id;
+	}
+
+	list() {
+		return [...this.entries.values()].sort(
+			(a, b) => bannerRank[a.state] - bannerRank[b.state] || a.order - b.order
+		);
+	}
+
+	subscribe(listener: () => void) {
+		this.listeners.add(listener);
+		return () => this.listeners.delete(listener);
+	}
+
+	private notify() {
+		for (const listener of this.listeners) listener();
+	}
+}
+
+const bannerRank = { bad: 0, warn: 1, info: 2, ok: 3, loading: 4 } as const;
+
+const AlertStoreContext = createContext<AlertStore | null>(null);
+// Inside a drawer, panels pass their banners up to the drawer's slot.
+const DrawerAlertsContext = createContext(false);
+
+/** Collects the page's banners into its slot: problems in one alert, notes in another. */
+export function AlertArea(props: { children: ReactNode }) {
+	const [store] = useState(() => new AlertStore());
+	return <AlertStoreContext.Provider value={store}>{props.children}</AlertStoreContext.Provider>;
+}
+
+/** Banners inside render where they are, such as in a panel or drawer. */
+export function InlineAlerts(props: { children: ReactNode }) {
+	const inDrawer = useContext(DrawerAlertsContext);
+	if (inDrawer) return props.children;
+	return <AlertStoreContext.Provider value={null}>{props.children}</AlertStoreContext.Provider>;
+}
+
+/** Where the page's alert shows. A fallback slot shows it only when the page has no slot. */
+export function AlertSlot(props: { fallback?: boolean; className?: string }) {
+	const store = useContext(AlertStoreContext);
+	const id = useId();
+	const [state, setState] = useState<{ shown: boolean; entries: AlertEntry[] }>({
+		shown: false,
+		entries: []
+	});
+	// Layout effects, so the alert renders before the first paint.
+	useLayoutEffect(() => {
+		if (!store) return;
+		const update = () => setState({ shown: store.shownSlot() === id, entries: store.list() });
+		const unsubscribe = store.subscribe(update);
+		const removeSlot = store.addSlot(id, Boolean(props.fallback));
+		update();
+		return () => {
+			unsubscribe();
+			removeSlot();
+		};
+	}, [store, id, props.fallback]);
+	if (!state.shown || !state.entries.length) return null;
+	// Info and ok notes show apart, so they never join a warning or error group.
+	const problems = state.entries.filter(entry => entry.state === 'bad' || entry.state === 'warn');
+	const notes = state.entries.filter(entry => entry.state !== 'bad' && entry.state !== 'warn');
+	const alert = (
+		<>
+			{problems.length ? <SlotAlert entries={problems} /> : null}
+			{notes.length ? <SlotAlert entries={notes} /> : null}
+		</>
+	);
+	return props.className ? <div className={props.className}>{alert}</div> : alert;
+}
+
+function SlotAlert(props: { entries: AlertEntry[] }) {
+	const [only, ...rest] = props.entries;
+	if (!rest.length) return <BannerAlert {...only} />;
+	const worst = props.entries[0].state;
+	return (
+		<Alert
+			className={`status-banner status-banner-group ${worst}`}
+			type={bannerTypes[worst][0]}
+			description={
+				<ul className="status-banner-items">
+					{props.entries.map(entry => {
+						const Icon = bannerTypes[entry.state][1];
+						return (
+							<li
+								key={entry.order}
+								className={`status-banner-item ${entry.state}${entry.onToggle ? ' toggles' : ''}`}
+								{...toggleFrom(entry.onToggle)}
+							>
+								<Icon size={16} className="status-banner-item-icon" aria-hidden />
+								<div className="status-banner-item-main">
+									<div className="status-banner-item-title">{entry.title}</div>
+									{entry.children ? (
+										<div className="status-banner-item-body">{entry.children}</div>
+									) : null}
+								</div>
+								{entry.action ? (
+									<div className="status-banner-item-action">{entry.action}</div>
+								) : null}
+							</li>
+						);
+					})}
+				</ul>
+			}
+		/>
+	);
+}
+
+// Clicks on links, other buttons, or drags don't toggle. The press is read on the document,
+// since antd's Alert drops mouse-down props.
+let pressedAt = { x: 0, y: 0 };
+if (typeof document !== 'undefined') {
+	document.addEventListener(
+		'mousedown',
+		event => {
+			pressedAt = { x: event.clientX, y: event.clientY };
+			// Repeat clicks on a toggling banner don't select a word.
+			if (event.detail > 1 && (event.target as Element).closest?.('.toggles')) {
+				event.preventDefault();
+			}
+		},
+		true
+	);
+}
+function toggleFrom(onToggle?: () => void) {
+	if (!onToggle) return {};
+	return {
+		onClick: (event: ReactMouseEvent) => {
+			if ((event.target as Element).closest('a, button:not(.status-banner-chevron), input')) return;
+			const dragged =
+				// A keyboard press has no pointer, so it is never a drag.
+				event.detail > 0 &&
+				Math.abs(event.clientX - pressedAt.x) + Math.abs(event.clientY - pressedAt.y) > 4;
+			if (dragged) return;
+			onToggle();
+		}
+	};
+}
+
+function BannerAlert(props: BannerProps) {
 	const [type, Icon] = bannerTypes[props.state];
 	return (
 		<Alert
-			className={`status-banner ${props.state}`}
+			className={`status-banner ${props.state}${props.layout === 'row' ? ' row-layout' : ''}${props.onToggle ? ' toggles' : ''}`}
+			{...toggleFrom(props.onToggle)}
 			type={type}
 			showIcon
 			icon={<Icon size={18} className={props.state === 'loading' ? 'spin' : undefined} />}
@@ -998,6 +1181,22 @@ export function StatusBanner(props: {
 			action={props.action}
 		/>
 	);
+}
+
+/**
+ * A status alert. On a page, banners join the page's slot: one alert for problems, one for notes.
+ * Loading banners, and banners in panels and drawers, render where they are.
+ */
+export function StatusBanner(props: BannerProps) {
+	const store = useContext(AlertStoreContext);
+	const id = useId();
+	const collected = store !== null && props.state !== 'loading';
+	const { state, title, children, action, layout, onToggle } = props;
+	useLayoutEffect(() => {
+		if (collected) store.set(id, { state, title, children, action, layout, onToggle });
+	}, [collected, store, id, state, title, children, action, layout, onToggle]);
+	useLayoutEffect(() => (collected ? () => store.remove(id) : undefined), [collected, store, id]);
+	return collected ? null : <BannerAlert {...props} />;
 }
 
 export function EmptyState(props: { title: string; description: string; action?: ReactNode }) {

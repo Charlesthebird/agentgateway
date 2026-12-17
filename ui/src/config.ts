@@ -334,36 +334,82 @@ export function modelWarnings(model: LlmModel): string[] {
 	return warnings;
 }
 
-type ConfigWarning = { message: string; docsUrl?: string };
+/** A config problem: what's wrong, the fix, and the user's config beside a corrected example. */
+export type ConfigWarning = {
+	message: string;
+	fix?: string;
+	docsUrl?: string;
+	actual?: unknown;
+	example?: unknown;
+};
+
+const modelParamExamples: Record<string, Record<string, string>> = {
+	vertex: { vertexProject: 'my-project' },
+	bedrock: { awsRegion: 'us-east-1' },
+	azure: { azureResourceName: 'my-resource' }
+};
 
 export function configWarnings(
 	models: LlmModel[],
 	mcpEndpoints: McpServerEndpoint[]
 ): ConfigWarning[] {
 	const warnings: ConfigWarning[] = [];
-	const duplicateNames = models
-		.filter(model => !model.id)
-		.map(model => model.name)
-		.filter((name, index, names) => names.indexOf(name) !== index);
+	const unnamed = models.filter(model => !model.id);
+	const duplicateNames = Array.from(
+		new Set(
+			unnamed.map(model => model.name).filter((name, index, names) => names.indexOf(name) !== index)
+		)
+	);
 	if (duplicateNames.length > 0) {
+		// Only name and provider, so the shown YAML never carries params such as an API key.
+		const actual = unnamed
+			.filter(model => duplicateNames.includes(model.name))
+			.map(model => ({ name: model.name, provider: model.provider }));
 		warnings.push({
-			message: `Duplicate model names: ${Array.from(new Set(duplicateNames)).join(', ')}. List order breaks ties between matching entries that allow the request. Add a unique id to each entry in your configuration to clear this warning.`,
+			message: `Duplicate model names: ${duplicateNames.join(', ')}`,
+			fix: 'Give each entry a unique id.',
 			docsUrl:
-				'https://agentgateway.dev/docs/standalone/latest/documentation/llm/about/#combine-patterns'
+				'https://agentgateway.dev/docs/standalone/latest/documentation/llm/about/#combine-patterns',
+			actual: { models: actual },
+			example: {
+				models: actual.map((model, index) => ({ id: `${model.name}-${index + 1}`, ...model }))
+			}
 		});
 	}
-	const duplicateIds = models
-		.map(model => model.id)
-		.filter((id): id is string => Boolean(id))
-		.filter((id, index, ids) => ids.indexOf(id) !== index);
+	const duplicateIds = Array.from(
+		new Set(
+			models
+				.map(model => model.id)
+				.filter((id): id is string => Boolean(id))
+				.filter((id, index, ids) => ids.indexOf(id) !== index)
+		)
+	);
 	if (duplicateIds.length > 0) {
+		const actual = models.filter(model => model.id && duplicateIds.includes(model.id));
 		warnings.push({
-			message: `Duplicate model IDs: ${Array.from(new Set(duplicateIds)).join(', ')}.`
+			message: `Duplicate model IDs: ${duplicateIds.join(', ')}`,
+			fix: 'Make each id unique.',
+			actual: { models: actual.map(model => ({ id: model.id, name: model.name })) },
+			example: {
+				models: actual.map((model, index) => ({ id: `${model.id}-${index + 1}`, name: model.name }))
+			}
 		});
 	}
 	for (const model of models) {
+		const params = modelParamExamples[providerLabel(model.provider)];
+		const { apiKey: _apiKey, ...shownParams } = model.params ?? {};
 		for (const warning of modelWarnings(model)) {
-			warnings.push({ message: `${model.name || 'Unnamed model'}: ${warning}` });
+			// The provider's "should set" warnings name the param in `params`.
+			const missingParam = params && warning.includes('should set') ? params : undefined;
+			warnings.push({
+				message: `${model.name || 'Unnamed model'}: ${warning}`,
+				...(missingParam
+					? {
+							actual: { name: model.name, params: shownParams },
+							example: { name: model.name, params: { ...shownParams, ...missingParam } }
+						}
+					: {})
+			});
 		}
 	}
 	const duplicateMcpTargets = mcpEndpoints.flatMap(endpoint =>
@@ -374,7 +420,8 @@ export function configWarnings(
 	);
 	if (duplicateMcpTargets.length > 0) {
 		warnings.push({
-			message: `Duplicate MCP server names: ${Array.from(new Set(duplicateMcpTargets)).join(', ')}.`
+			message: `Duplicate MCP server names: ${Array.from(new Set(duplicateMcpTargets)).join(', ')}`,
+			fix: 'Rename one of the servers.'
 		});
 	}
 	return warnings;

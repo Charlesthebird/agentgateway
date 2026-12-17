@@ -55,7 +55,13 @@ import {
 	navigationPages,
 	tabActive
 } from '@/components/navigation';
-import { StatusBanner, Tooltip, useDismissiblePopover } from '@/components/Primitives';
+import {
+	AlertArea,
+	AlertSlot,
+	StatusBanner,
+	Tooltip,
+	useDismissiblePopover
+} from '@/components/Primitives';
 import { projectLinks } from '@/components/projectLinks';
 import { useConfigDumpMode, useRuntimeInfo } from '@/hooks';
 import { useTheme } from '@/theme';
@@ -345,23 +351,26 @@ export function Shell() {
 					</div>
 				</Layout.Header>
 				<Layout.Content className="content">
-					{matched && inFooter && <SectionTabs match={matched} />}
-					{matched?.tab.pages && <RowPageTabs match={matched} path={router.location.pathname} />}
-					{runtime.data?.configReload && !runtime.data.configReload.synchronized && (
-						<StatusBanner state="warn" title="Config reload failed">
-							The gateway still runs the last good config. Fix the error, then save.
-							{runtime.data.configReload.lastError ? (
-								<code className="status-banner-code">{runtime.data.configReload.lastError}</code>
-							) : null}{' '}
-							<Link to="/raw-config">Open raw configuration</Link>
-						</StatusBanner>
-					)}
-					{runtime.data?.ui.configStoreMode === 'readOnly' && (
-						<StatusBanner state="info" title="Read-only mode">
-							You can view the config here but not change it.
-						</StatusBanner>
-					)}
-					<Outlet />
+					<AlertArea>
+						{matched && inFooter && <SectionTabs match={matched} />}
+						{matched?.tab.pages && <RowPageTabs match={matched} path={router.location.pathname} />}
+						<AlertSlot fallback />
+						{runtime.data?.configReload && !runtime.data.configReload.synchronized && (
+							<StatusBanner state="warn" title="Config reload failed">
+								The gateway still runs the last good config. Fix the error, then save.
+								{runtime.data.configReload.lastError ? (
+									<code className="status-banner-code">{runtime.data.configReload.lastError}</code>
+								) : null}{' '}
+								<Link to="/raw-config">Open raw configuration</Link>
+							</StatusBanner>
+						)}
+						{runtime.data?.ui.configStoreMode === 'readOnly' && (
+							<StatusBanner state="info" title="Read-only mode">
+								You can view the config here but not change it.
+							</StatusBanner>
+						)}
+						<Outlet />
+					</AlertArea>
 				</Layout.Content>
 			</Layout>
 			<CommandPalette
