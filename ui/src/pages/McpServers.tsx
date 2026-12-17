@@ -1349,7 +1349,7 @@ function withoutBackendAuth(policies: McpTarget['policies']) {
 	return Object.keys(rest).length ? rest : undefined;
 }
 
-function targetKind(target: McpTarget): McpTargetKind {
+export function targetKind(target: McpTarget): McpTargetKind {
 	if ('sse' in target) return 'sse';
 	if ('stdio' in target) return 'stdio';
 	if ('openapi' in target) return 'openapi';
@@ -1363,7 +1363,7 @@ function networkTarget(target: McpTarget) {
 	return undefined;
 }
 
-function targetEndpoint(target: McpTarget) {
+export function targetEndpoint(target: McpTarget) {
 	if ('stdio' in target) return stdioCommandLine(target.stdio);
 	const network = networkTarget(target);
 	if (!network) return 'n/a';
@@ -1411,7 +1411,7 @@ function parseEnvYaml(value: string) {
 	return Object.fromEntries(Object.entries(parsed).map(([key, item]) => [key, String(item)]));
 }
 
-function transportLabel(kind: McpTargetKind) {
+export function transportLabel(kind: McpTargetKind) {
 	if (kind === 'mcp') return 'Streamable HTTP';
 	if (kind === 'sse') return 'Legacy SSE';
 	if (kind === 'stdio') return 'Command Line';

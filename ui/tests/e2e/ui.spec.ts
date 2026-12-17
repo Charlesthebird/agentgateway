@@ -1,4 +1,4 @@
-import { expect, type Request, test } from '@playwright/test';
+import { expect, type Page, type Request, test } from '@playwright/test';
 
 import {
 	configWithClaudeSubscriptionKey,
@@ -16,7 +16,7 @@ import {
 
 // Ordered like the sidebar.
 const pages = [
-	['/', 'Gateway Overview'],
+	['/', 'Dashboard'],
 	['/llm/client-setup', 'Client Setup'],
 	['/llm/models', 'LLM Models'],
 	['/llm/playground', 'LLM Playground'],
@@ -184,7 +184,7 @@ test('sidebar footer holds settings, about, theme and collapse', async ({ page }
 test('search palette opens from the keyboard and the sidebar', async ({ page }) => {
 	await mockGateway(page);
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 	// Cmd+K on macOS, Ctrl+K elsewhere, as the browser reports its platform.
 	const mac = await page.evaluate(() => /mac|iphone|ipad/i.test(navigator.userAgent));
 	const shortcut = mac ? 'Meta+k' : 'Control+k';
@@ -270,7 +270,7 @@ test('search palette keeps its scroll and the page behind it still', async ({ pa
 	await mockGateway(page);
 	await page.setViewportSize({ width: 1280, height: 420 });
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Search' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Search' });
 	const list = dialog.getByRole('listbox');
@@ -327,7 +327,7 @@ test('a collapsed sidebar leaves no gutter on narrow screens', async ({ page }) 
 	await page.addInitScript(() => localStorage.setItem('sidebar-collapsed', 'true'));
 	await page.setViewportSize({ width: 900, height: 800 });
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Gateway Overview', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 	await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
 	await expect(page.locator('.sidebar')).toBeHidden();
 	await expect(page.locator('.main-area')).toHaveCSS('margin-left', '0px');
@@ -468,39 +468,49 @@ test('onboards all surfaces from a completely empty config', async ({ page }) =>
 	const gateway = await mockGateway(page, {});
 	await page.goto('/');
 
-	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /LLM/ })).toBeVisible();
-	await expect(page.getByRole('button', { name: /MCP/ })).toBeVisible();
-	await page.getByRole('button', { name: /^Enable Traffic/ }).click();
+	await expectFirstRun(page);
+	await goal(page, 'Route traffic').click();
 
 	await expect.poll(() => gateway.postedConfigs.length).toBe(1);
 	expect(gateway.postedConfigs[0].gateways).toMatchObject({
 		public: { port: 8080 }
 	});
-	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
+	await expect(page).toHaveURL(/\/traffic\/routes/);
+	await expect(
+		page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Gateways' })
+	).toHaveAttribute('href', '/traffic/gateways');
 
-	await page.getByRole('button', { name: /LLM/ }).click();
+	await page.goto('/');
+	await goal(page, 'Try a model').click();
 	await expect.poll(() => gateway.postedConfigs.length).toBe(2);
 	expect(gateway.postedConfigs[1].llm).toEqual({
 		gateways: 'public'
 	});
-	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
+	await expect(page).toHaveURL(/\/llm\/models#add=model/);
 
-	await page.getByRole('button', { name: /MCP/ }).click();
+	await page.goto('/');
+	await goal(page, 'Connect MCP tools').click();
 	await expect.poll(() => gateway.postedConfigs.length).toBe(3);
 	expect(gateway.postedConfigs[2].mcp).toEqual({
 		gateways: 'public'
 	});
-	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByRole('heading', { name: 'Gateway Overview' })).toBeVisible();
-	// Traffic is on, so Routing lists its pages instead of onboarding.
-	const nav = page.getByRole('navigation', { name: 'Primary' });
-	await nav.getByRole('menuitem', { name: 'Routing' }).click();
-	await expect(nav.getByRole('link', { name: 'Gateways' })).toHaveAttribute(
-		'href',
-		'/traffic/gateways'
+	await expect(page).toHaveURL(/\/mcp\/servers\?server=new/);
+});
+
+test('shows an error when a goal cannot turn on its area', async ({ page }) => {
+	await mockGateway(page, {});
+	await page.route('**/config', route =>
+		route.request().method() === 'POST'
+			? route.fulfill({ status: 500, body: 'disk full' })
+			: route.fallback()
 	);
+	await page.goto('/');
+
+	await goal(page, 'Route traffic').click();
+	await expect(page.locator('.status-banner').filter({ hasText: 'Save failed' })).toContainText(
+		'disk full'
+	);
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test('enforces default gateway constraints', async ({ page }) => {
@@ -635,25 +645,27 @@ test('onboards LLM and MCP onto the UI gateway when present', async ({ page }) =
 	});
 	await page.goto('/');
 
-	await expect(page.getByRole('heading', { name: 'Welcome to Agentgateway' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Traffic enabled/ })).toBeDisabled();
+	await expectFirstRun(page);
 
-	await page.getByRole('button', { name: /LLM/ }).click();
+	await goal(page, 'Try a model').click();
 	await expect.poll(() => gateway.postedConfigs.length).toBe(1);
 	expect(gateway.postedConfigs[0].llm).toMatchObject({
 		gateways: 'default'
 	});
 	expect(gateway.postedConfigs[0].llm).not.toHaveProperty('port');
 
-	await page.getByRole('button', { name: /MCP/ }).click();
+	await page.goto('/');
+	await goal(page, 'Connect MCP tools').click();
 	await expect.poll(() => gateway.postedConfigs.length).toBe(2);
 	expect(gateway.postedConfigs[1].mcp).toMatchObject({
 		gateways: 'default'
 	});
 	expect(gateway.postedConfigs[1].mcp).not.toHaveProperty('port');
-
-	await expect(page.getByRole('button', { name: /^Traffic enabled/ })).toBeVisible();
-	await page.getByRole('button', { name: 'Continue' }).click();
+	const drawer = page
+		.getByRole('dialog')
+		.filter({ has: page.getByRole('heading', { name: 'Add MCP server' }) });
+	await drawer.getByRole('button', { name: 'Close' }).click();
+	await expect(drawer).toHaveCount(0);
 	const nav = page.getByRole('navigation', { name: 'Primary' });
 	await nav.getByRole('menuitem', { name: 'Routing' }).click();
 	await expect(nav.getByRole('link', { name: 'Gateways' })).toHaveAttribute(
@@ -703,7 +715,7 @@ for (const delayed of ['first', 'second']) {
 
 // #4608: neither surface sets gateways or port, so both land on the default gateway rather than
 // the legacy 4000/3000 ports.
-test('home labels surfaces on the implicit default gateway', async ({ page }) => {
+test('home lists models and MCP servers on the default gateway', async ({ page }) => {
 	await mockGateway(page, {
 		config: {},
 		gateways: { default: { port: 8080 } },
@@ -714,8 +726,15 @@ test('home labels surfaces on the implicit default gateway', async ({ page }) =>
 	await page.goto('/');
 
 	const surfaces = page.getByRole('region', { name: 'Gateway surfaces' });
-	await expect(surfaces.getByText('Port 8080')).toHaveCount(2);
-	await expect(surfaces.getByText(/Port (3000|4000)/)).toHaveCount(0);
+	// Each listed item opens its own editor.
+	await expect(surfaces.getByRole('link', { name: 'gpt-4' })).toHaveAttribute(
+		'href',
+		'/llm/models#edit=gpt-4'
+	);
+	await expect(surfaces.getByRole('link', { name: 'time' })).toHaveAttribute(
+		'href',
+		/\/mcp\/servers\?server=/
+	);
 });
 
 test('home offers setup only for surfaces that need it', async ({ page }) => {
@@ -728,11 +747,10 @@ test('home offers setup only for surfaces that need it', async ({ page }) => {
 	await page.goto('/');
 
 	const surfaces = page.getByRole('region', { name: 'Gateway surfaces' });
-	await expect(surfaces.getByRole('link', { name: 'Set up servers' })).toBeVisible();
-	await expect(surfaces.getByRole('link', { name: 'Manage models' })).toBeVisible();
-	await expect(surfaces.getByRole('link', { name: 'Set up models' })).toHaveCount(0);
-	await expect(surfaces.getByRole('link', { name: 'Manage gateways' })).toBeVisible();
-	await expect(surfaces.getByRole('link', { name: 'Set up gateways' })).toHaveCount(0);
+	await expect(surfaces.getByRole('button', { name: 'Add an MCP server' })).toBeVisible();
+	await expect(surfaces.getByRole('link', { name: 'Models' })).toBeVisible();
+	await expect(surfaces.getByRole('button', { name: 'Add a model' })).toHaveCount(0);
+	await expect(surfaces.getByRole('link', { name: 'Add a gateway' })).toHaveCount(0);
 });
 
 test('attaches traffic routes to gateways', async ({ page }) => {
@@ -1542,7 +1560,7 @@ test('database-backed MCP servers are available across hybrid UI pages', async (
 	await expect(page.getByText('No MCP servers yet')).toHaveCount(0);
 
 	await page.goto('/');
-	await expect(page.getByText('2 configured servers')).toBeVisible();
+	await expect(page.getByRole('table', { name: 'MCP Servers' }).getByRole('row')).toHaveCount(3);
 
 	await page.goto('/mcp/servers');
 	const defaultGroup = page.locator('.mcp-endpoint-panel').filter({
@@ -2665,6 +2683,15 @@ test('Playground shows Claude subscription key warning', async ({ page }) => {
 	await expect(page.getByText('Claude subscription key detected')).toBeVisible();
 	await expect(page.getByText('sk-ant-oat')).toBeVisible();
 });
+
+async function expectFirstRun(page: Page) {
+	await expect(page.getByRole('main').getByRole('button', { name: 'Try a model' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Gateway surfaces' })).toHaveCount(0);
+}
+
+function goal(page: Page, title: string) {
+	return page.getByRole('main').getByRole('button', { name: title, exact: true });
+}
 
 function emptyConfigWithModels() {
 	const config = populatedConfig();

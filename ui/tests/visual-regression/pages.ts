@@ -14,7 +14,7 @@ export const routes = [
 	['mcp-playground', '/mcp/playground', 'MCP Playground'],
 	['mcp-policies', '/mcp/policies', 'MCP Policies'],
 	['mcp-servers', '/mcp/servers', 'MCP Servers'],
-	['overview', '/', 'Gateway Overview'],
+	['overview', '/', 'Dashboard'],
 	['raw-config', '/raw-config', 'Raw Configuration'],
 	['settings-ui', '/settings/ui', 'UI'],
 	['traffic-gateways', '/traffic/gateways', 'Traffic Gateways'],

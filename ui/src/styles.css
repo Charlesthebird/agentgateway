@@ -3083,75 +3083,6 @@ details summary {
 	}
 }
 
-.surface-overview-list {
-	display: grid;
-	gap: 12px;
-}
-
-.surface-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 18px;
-	min-height: 108px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--surface);
-	box-shadow: var(--shadow);
-	padding: 18px;
-}
-
-.surface-row.compact {
-	min-height: 58px;
-	padding: 10px 14px;
-}
-
-.surface-row.needs-setup {
-	border-color: color-mix(in srgb, var(--warn) 26%, var(--line));
-}
-
-.surface-row-main {
-	min-width: 0;
-}
-
-.surface-row-title {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	min-width: 0;
-}
-
-.surface-row-title svg {
-	color: var(--primary);
-}
-
-.surface-row-title strong {
-	font-size: 15px;
-}
-
-.surface-row-main p {
-	max-width: 620px;
-	color: var(--muted);
-	font-size: 13px;
-	line-height: 1.5;
-	margin: 10px 0 0;
-}
-
-.surface-metrics,
-.surface-row-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-}
-
-.surface-metrics {
-	margin-top: 10px;
-	color: var(--muted);
-	font-size: 13px;
-	gap: 6px 18px;
-}
-
 /* The first group sits by the title; the last group goes to the far right. */
 .page-header:has(> .page-actions > .header-split-actions) {
 	align-items: center;
@@ -3174,6 +3105,446 @@ details summary {
 	margin-left: auto;
 }
 
+/* Dashboard: one card per gateway surface, named like its sidebar entry.
+   Type scale: titles 14/20, metrics 26/32, labels 12/16, helper text 13/18. */
+.dashboard {
+	container-type: inline-size;
+}
+
+/* Three across, or one per row; never a row of two over one. */
+.dash-cards {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.dash-card {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto 1fr auto;
+	gap: 8px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: var(--shadow);
+	padding: 18px;
+	transition:
+		background-color 60ms ease-out,
+		border-color 60ms ease-out;
+}
+
+/* The card is one hit area; the settings button sits above it. */
+.dash-card:has(.dash-card-hit:not(:disabled):hover) {
+	border-color: color-mix(in srgb, var(--primary) 30%, var(--line));
+	background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+}
+
+.dash-card:has(.dash-card-hit:not(:disabled):active) {
+	border-color: color-mix(in srgb, var(--primary) 60%, var(--line));
+	background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
+.dash-card:has(.dash-card-hit:focus-visible) {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.dash-card-hit {
+	color: inherit;
+	text-decoration: none;
+}
+
+.dash-card-hit:focus-visible {
+	outline: none;
+}
+
+.dash-card-hit::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: inherit;
+	cursor: pointer;
+}
+
+.dash-card-hit:disabled::before {
+	cursor: not-allowed;
+}
+
+.dash-card-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 28px;
+}
+
+.dash-card-head h3 {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dash-card-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	background: var(--accent-soft);
+	color: var(--primary);
+}
+
+.dash-card-settings {
+	position: relative;
+	z-index: 2;
+	/* The gear glyph lines up with the card padding; the button overhangs the 28px head. */
+	margin: -4px -10px -4px 0;
+}
+
+/* A 36px button, so hover and press show the whole hit area. */
+.dash-card-settings .ant-btn.ant-btn {
+	width: 36px;
+	height: 36px;
+}
+
+.dash-card-badge {
+	padding: 0 8px;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 20px;
+}
+
+.dash-card-foot {
+	display: flex;
+	align-items: center;
+	min-height: 20px;
+	margin-top: 4px;
+}
+
+.dash-card-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--primary);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+/* The lighter purple keeps 4.5:1 on the pressed card in dark mode. */
+:root[data-theme='dark'] .dash-card-action {
+	color: var(--primary-strong);
+}
+
+.dash-card-action:disabled {
+	color: var(--muted);
+}
+
+.dash-card-action svg {
+	transition: transform 60ms ease-out;
+}
+
+.dash-card:has(.dash-card-action:not(:disabled):hover) .dash-card-action svg {
+	transform: translateX(2px);
+}
+
+/* A surface with nothing to list: its icon in a soft gradient circle, a line of text and one button. */
+.dash-card.dash-card-empty {
+	grid-template-rows: auto 1fr;
+}
+
+.dash-empty {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	gap: 6px;
+	padding: 12px 16px 8px;
+	text-align: center;
+}
+
+.dash-empty-icon {
+	display: grid;
+	width: 52px;
+	height: 52px;
+	margin-bottom: 6px;
+	place-items: center;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle at 30% 25%,
+		color-mix(in srgb, var(--primary) 30%, transparent),
+		color-mix(in srgb, var(--primary) 8%, transparent) 70%
+	);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
+	color: var(--primary);
+}
+
+:root[data-theme='dark'] .dash-empty-icon {
+	color: var(--primary-strong);
+}
+
+.dash-empty-title {
+	margin: 0;
+	color: var(--text);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.dash-empty-body {
+	max-width: 42ch;
+	margin: 0 0 8px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.dash-empty .dash-card-action {
+	height: 34px;
+	padding: 0 16px;
+	border-radius: 999px;
+	background: var(--primary);
+	color: #fff;
+}
+
+.dash-card-empty:has(.dash-card-hit:not(:disabled):hover) .dash-card-action {
+	background: color-mix(in srgb, var(--text) 8%, var(--primary));
+}
+
+.dash-card-empty:has(.dash-card-hit:not(:disabled):active) .dash-card-action {
+	background: color-mix(in srgb, var(--text) 16%, var(--primary));
+}
+
+.dash-empty .dash-card-action:disabled {
+	background: color-mix(in srgb, var(--text) 12%, transparent);
+	color: var(--muted);
+}
+
+/* Admin surfaces: two lists across; a last odd card, Routing, takes the full row. */
+.dash-cards.dash-surface-lists {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dash-surface-lists > :last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+/* A card listing its items: head, table, footer link. Rows are the links, not the card. */
+.dash-card.has-list {
+	grid-template-rows: auto 1fr auto;
+}
+
+.dash-card-table {
+	align-self: start;
+	margin-inline: -18px;
+}
+
+.dash-card-table .dash-table {
+	width: 100%;
+	min-width: 0;
+	table-layout: fixed;
+}
+
+.dash-card-table :is(th, td) {
+	overflow: hidden;
+	padding-block: 8px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dash-card-table tr > :first-child {
+	padding-left: 18px;
+}
+
+.dash-card-table tr > :last-child {
+	padding-right: 18px;
+}
+
+.dash-card-table td:first-child {
+	font-weight: 600;
+}
+
+.dash-card-table code {
+	font-size: 12px;
+}
+
+/* The row's link covers the tags in it; a provider reference opens its own page above that. */
+.dash-card-table .dash-row-link::after {
+	z-index: 1;
+}
+
+.dash-card.has-list .dash-card-foot {
+	gap: 12px;
+	min-width: 0;
+}
+
+.dash-card.has-list .dash-card-action {
+	flex: none;
+	text-decoration: none;
+}
+
+.dash-card.has-list .dash-card-action:hover {
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+.dash-card.has-list .dash-card-action:active {
+	color: var(--primary-strong);
+	text-decoration-color: currentColor;
+}
+
+/* First run: one obvious way in, centred. */
+.dash-hero {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 12px;
+	padding: 52px 24px 36px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: linear-gradient(180deg, var(--accent-soft), var(--surface) 75%);
+	box-shadow: var(--shadow);
+	text-align: center;
+}
+
+.dash-hero h2 {
+	margin: 4px 0 0;
+	font-size: 26px;
+	line-height: 1.25;
+}
+
+.dash-hero p {
+	max-width: 480px;
+	margin: 0 0 8px;
+	color: var(--muted);
+	font-size: 15px;
+}
+
+.dash-hero-icon {
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--line));
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--primary);
+}
+
+.dash-hero-more {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+
+.dashboard .page-header {
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.page-stack.dashboard {
+	min-height: calc(100dvh - 58px - 8px);
+}
+
+/* Its bottom lines up with the sidebar's. */
+.content:has(> .page-stack.dashboard) {
+	padding-bottom: 8px;
+}
+
+/* The resource lists take the spare height, not the charts. */
+.page-stack.dashboard > .dash-cards {
+	flex: 1 0 auto;
+}
+
+@container (max-width: 600px) {
+	.dash-cards {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* About a 900px window without the sidebar: half-width tables would cut most cells. */
+@container (max-width: 870px) {
+	.dash-cards.dash-surface-lists {
+		grid-template-columns: 1fr;
+	}
+}
+
+.dash-card.has-list.skeleton .dash-card-table {
+	display: grid;
+	gap: 25px;
+	margin: 0;
+	padding-block: 12px 20px;
+}
+
+.dash-card.skeleton .dash-card-icon {
+	background: var(--surface-3);
+}
+
+.dash-card.skeleton .dash-card-foot {
+	display: flex;
+	align-items: center;
+}
+
+.skeleton-line {
+	display: block;
+	width: 70%;
+	height: 12px;
+	border-radius: 6px;
+	background: var(--surface-3);
+}
+
+.skeleton-line.short {
+	width: 40%;
+}
+
+.dash-table tbody tr.linked {
+	position: relative;
+	cursor: pointer;
+}
+
+.dash-row-link {
+	overflow: hidden;
+	color: inherit;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dash-row-link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.dash-row-link:focus-visible {
+	outline: none;
+}
+
+.dash-table tbody tr.linked:hover {
+	background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.dash-table tbody tr.linked:hover:active {
+	background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.dash-table tbody tr.linked:has(.dash-row-link:focus-visible) {
+	outline: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+	outline-offset: -2px;
+}
+
 .surface-enable-panel {
 	display: grid;
 	gap: 18px;
@@ -3187,58 +3558,7 @@ details summary {
 	margin: 14px 0 0;
 }
 
-/* Home, playgrounds, raw config (antd) */
-.startup-modal h2 {
-	margin: 0;
-	font-size: 20px;
-	line-height: 1.15;
-}
-
-.startup-intro {
-	color: var(--muted);
-	margin: 0 0 18px;
-}
-
-.startup-chip-grid {
-	display: grid;
-	gap: 8px;
-}
-
-.startup-chip.ant-btn {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	align-items: center;
-	justify-items: start;
-	column-gap: 12px;
-	row-gap: 2px;
-	height: auto;
-	padding: 12px 14px;
-	text-align: left;
-	white-space: normal;
-}
-
-.startup-chip svg {
-	grid-row: span 2;
-}
-
-.startup-chip strong {
-	font-size: 14px;
-}
-
-.startup-chip span {
-	color: var(--muted);
-	font-size: 13px;
-	line-height: 1.45;
-}
-
-.startup-chip.enabled.ant-btn:disabled {
-	border-color: var(--primary);
-	background: var(--accent-soft);
-	color: var(--primary-strong);
-	cursor: default;
-	opacity: 1;
-}
-
+/* Playgrounds, raw config (antd) */
 .option-checkbox.ant-checkbox-wrapper {
 	align-items: flex-start;
 	width: 100%;
@@ -7107,8 +7427,7 @@ textarea {
 	.logs-filter-bar,
 	.policy-controls,
 	.playground-control-row,
-	.policy-form-section.compact,
-	.surface-row {
+	.policy-form-section.compact {
 		grid-template-columns: 1fr;
 	}
 
@@ -7118,14 +7437,6 @@ textarea {
 
 	.api-key-budget-form {
 		grid-template-columns: 1fr;
-	}
-
-	.surface-row {
-		align-items: stretch;
-	}
-
-	.surface-row-actions {
-		justify-content: flex-start;
 	}
 
 	.policy-form-section.compact .policy-form-section-body {

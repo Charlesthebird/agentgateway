@@ -2024,6 +2024,27 @@ function FailoverStep(props: {
 	);
 }
 
+/** A model's provider: the shared provider it references, or its own. */
+export function ModelProviderBadge(props: { model: LlmModel; providers: LlmProvider[] }) {
+	const reference = providerReferenceName(props.model.provider);
+	if (!reference) {
+		return <ProviderBadge provider={providerLabel(props.model.provider) as ProviderName} />;
+	}
+	const shared = props.providers.find(provider => provider.name === reference);
+	return (
+		<Tag
+			className="provider-badge"
+			icon={
+				shared ? (
+					<ProviderIcon provider={providerLabel(shared.provider) as ProviderName} />
+				) : undefined
+			}
+		>
+			{reference}
+		</Tag>
+	);
+}
+
 function ProviderBadge(props: { provider: ProviderName }) {
 	return (
 		<Tag className="provider-badge" icon={<ProviderIcon provider={props.provider} />}>
@@ -2032,7 +2053,7 @@ function ProviderBadge(props: { provider: ProviderName }) {
 	);
 }
 
-function OutgoingModel(props: { model: LlmModel; providers: LlmProvider[] }) {
+export function OutgoingModel(props: { model: LlmModel; providers: LlmProvider[] }) {
 	const outgoing = outgoingModel(props.model, props.providers);
 	if (outgoing?.kind === 'fixed') return <>{outgoing.value}</>;
 	if (outgoing?.kind === 'expression') {

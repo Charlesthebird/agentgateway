@@ -1870,14 +1870,14 @@ function cleanHttpMatch(match: HttpMatch): HttpMatch {
 	return next;
 }
 
-function backendListSummary(
+export function backendListSummary(
 	backends: Array<TrafficRouteBackend | TrafficTcpRouteBackend> | null | undefined
 ) {
 	if (!backends?.length) return 'No backends';
 	return backends.map(backendSummary).join(', ');
 }
 
-function httpPathSummary(route: TrafficRoute | TrafficTcpRoute | LocalAttachedGatewayRoute) {
+export function httpPathSummary(route: TrafficRoute | TrafficTcpRoute | LocalAttachedGatewayRoute) {
 	const matches = (route as TrafficRoute).matches;
 	if (!matches?.length) return '/';
 	return pathSummary(route as TrafficRoute);
@@ -1935,7 +1935,7 @@ function routeFromSearch(value: string, routes: ReturnType<typeof routeContexts>
 	);
 }
 
-function routeSearchValue(context: ReturnType<typeof routeContexts>[number]) {
+export function routeSearchValue(context: ReturnType<typeof routeContexts>[number]) {
 	return `${context.bindIndex}:${context.listenerIndex}:${context.kind}:${context.routeIndex}`;
 }
 
@@ -1990,7 +1990,7 @@ function gatewayRouteRef(route: Pick<LocalAttachedGatewayRoute, 'gateways'>) {
 	return route.gateways ?? '';
 }
 
-function effectiveGatewayRouteRef(
+export function effectiveGatewayRouteRef(
 	route: Pick<LocalAttachedGatewayRoute, 'gateways'>,
 	gateways: Record<string, TrafficGateway>,
 	kind: RouteKind
